@@ -116,10 +116,13 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
     }
   }, [isOpen, targetDebtor]);
 
-  const handleCellFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+  const handleCellFocus = (
+    e: React.FocusEvent<HTMLInputElement>,
+    block: ScrollLogicalPosition = 'center',
+  ) => {
     const el = e.currentTarget;
     window.setTimeout(() => {
-      el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'smooth'});
+      el.scrollIntoView({block, inline: 'nearest', behavior: 'smooth'});
     }, 180);
   };
 
@@ -432,7 +435,7 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
+            <div className="scroll-mt-3">
               <label
                 htmlFor="customerName"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
@@ -459,7 +462,7 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
                     setActiveField('customer');
                     setHighlightedIndex(-1);
                   }
-                  handleCellFocus(e);
+                  handleCellFocus(e, 'start');
                 }}
                 onBlur={scheduleBlurClose}
                 onKeyDown={handleSuggestionKeyDown}

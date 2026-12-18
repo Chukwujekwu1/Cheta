@@ -64,14 +64,35 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
     );
 
     const spaceBelow = viewportTop + viewportHeight - r.bottom - 8;
-    const spaceAbove = r.top - viewportTop - 8;
 
-    if (spaceBelow < 140 && spaceAbove > spaceBelow) {
+    let minTopBound = viewportTop + 8;
+    let parent = anchorEl.parentElement;
+    while (parent && parent !== document.body) {
+      const style = window.getComputedStyle(parent);
+      if (
+        style.overflowY === 'auto' ||
+        style.overflowY === 'scroll' ||
+        style.overflowY === 'overlay'
+      ) {
+        minTopBound = Math.max(
+          minTopBound,
+          parent.getBoundingClientRect().top + 4,
+        );
+        break;
+      }
+      parent = parent.parentElement;
+    }
+
+    const spaceAbove = r.top - minTopBound - 4;
+
+    // Prefer opening below the input whenever at least ~2 options fit (~84px).
+    // Only flip above if space below is severely tight AND space above is clearly larger.
+    if (spaceBelow < 84 && spaceAbove > spaceBelow + 24) {
       setRect({
         top: r.top - 4,
         left,
         width,
-        maxHeight: Math.min(220, Math.max(96, spaceAbove)),
+        maxHeight: Math.min(220, Math.max(76, spaceAbove)),
         placeAbove: true,
       });
     } else {
@@ -79,7 +100,7 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
         top: r.bottom + 4,
         left,
         width,
-        maxHeight: Math.min(220, Math.max(96, spaceBelow)),
+        maxHeight: Math.min(220, Math.max(76, spaceBelow)),
         placeAbove: false,
       });
     }
@@ -94,7 +115,8 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
 
     const handleReposition = () => updatePosition();
     const rafId = window.requestAnimationFrame(handleReposition);
-    const settleTimer = window.setTimeout(handleReposition, 240);
+    const settleTimer1 = window.setTimeout(handleReposition, 240);
+    const settleTimer2 = window.setTimeout(handleReposition, 460);
 
     window.addEventListener('scroll', handleReposition, true);
     window.addEventListener('resize', handleReposition);
@@ -104,7 +126,8 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(settleTimer);
+      window.clearTimeout(settleTimer1);
+      window.clearTimeout(settleTimer2);
       window.removeEventListener('scroll', handleReposition, true);
       window.removeEventListener('resize', handleReposition);
       vv?.removeEventListener('resize', handleReposition);

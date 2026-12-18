@@ -139,10 +139,13 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
     }
   }, [isOpen, editingPurchases, settings.defaultMarket]);
 
-  const handleCellFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+  const handleCellFocus = (
+    e: React.FocusEvent<HTMLInputElement>,
+    block: ScrollLogicalPosition = 'center',
+  ) => {
     const el = e.currentTarget;
     window.setTimeout(() => {
-      el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'smooth'});
+      el.scrollIntoView({block, inline: 'nearest', behavior: 'smooth'});
     }, 180);
   };
 
@@ -449,7 +452,7 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
               />
             </div>
 
-            <div>
+            <div className="scroll-mt-3">
               <label
                 htmlFor="supplierOrMarket"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
@@ -472,7 +475,7 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
                   cancelBlurClose();
                   setActiveField('supplier');
                   setHighlightedIndex(-1);
-                  handleCellFocus(e);
+                  handleCellFocus(e, 'start');
                 }}
                 onBlur={scheduleBlurClose}
                 onKeyDown={handleSuggestionKeyDown}
