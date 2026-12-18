@@ -91,31 +91,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const pruneExpired = () => {
-      setStore((prev) => {
-        const current = prev.clearedBatches ?? [];
-        if (current.length === 0) return prev;
-        const next = purgeExpiredClearedBatches(current);
-        if (next.length === current.length) return prev;
-        return {...prev, clearedBatches: next};
-      });
-    };
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        pruneExpired();
-      }
-    };
-
-    const timer = window.setInterval(pruneExpired, 600_000);
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(timer);

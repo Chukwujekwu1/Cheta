@@ -5,10 +5,16 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
-  const rawBase = process.env.VITE_BASE_PATH || '/';
-  const normalizedBase =
-    rawBase === '/' ? '/' : `${rawBase.replace(/\/+$/, '')}/`;
+export default defineConfig(({command}) => {
+  const envBase = process.env.VITE_BASE_PATH;
+  const normalizedBase = envBase
+    ? envBase === '/'
+      ? '/'
+      : `${envBase.replace(/\/+$/, '')}/`
+    : command === 'build'
+      ? './'
+      : '/';
+  const isRelativeBase = normalizedBase === './';
 
   return {
     base: normalizedBase,
@@ -25,7 +31,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: normalizedBase,
+          ...(isRelativeBase ? {} : {id: normalizedBase}),
           name: 'Cheta — Shop Goods & Debtor Ledger',
           short_name: 'Cheta',
           description:
@@ -34,23 +40,29 @@ export default defineConfig(() => {
           background_color: '#F7F8FA',
           display: 'standalone',
           orientation: 'portrait-primary',
-          start_url: normalizedBase,
-          scope: normalizedBase,
+          start_url: isRelativeBase ? '.' : normalizedBase,
+          scope: isRelativeBase ? '.' : normalizedBase,
           icons: [
             {
-              src: `${normalizedBase}pwa-192x192.png`,
+              src: isRelativeBase
+                ? 'pwa-192x192.png'
+                : `${normalizedBase}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: `${normalizedBase}pwa-512x512.png`,
+              src: isRelativeBase
+                ? 'pwa-512x512.png'
+                : `${normalizedBase}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: `${normalizedBase}pwa-maskable-512x512.png`,
+              src: isRelativeBase
+                ? 'pwa-maskable-512x512.png'
+                : `${normalizedBase}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
