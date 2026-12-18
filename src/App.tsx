@@ -773,6 +773,8 @@ export default function App() {
       <MarketPurchaseSheet
         isOpen={purchaseSheetOpen}
         editingPurchases={editingPurchases}
+        existingPurchases={store.purchases}
+        existingDebtors={store.debtors}
         settings={store.settings}
         onClose={() => {
           setPurchaseSheetOpen(false);
@@ -785,6 +787,7 @@ export default function App() {
       <DebtorSheet
         isOpen={debtorSheetOpen}
         existingDebtors={store.debtors}
+        existingPurchases={store.purchases}
         targetDebtor={targetDebtorForEntry}
         settings={store.settings}
         onClose={() => {

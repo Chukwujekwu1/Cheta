@@ -25,6 +25,7 @@ import {
   getMonthStartISODate,
   getOverdueThreshold,
   getTodayISODate,
+  normalizeSearchText,
   resolveGoodsUnitPrice,
 } from '../utils/format';
 import {GoodsDetailSheet} from './GoodsDetailSheet';
@@ -186,7 +187,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   }, [purchases]);
 
   const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery);
     const sortedDebtors = debtors
       .map((d) => ({debtor: d, stats: getDebtorStats(d)}))
       .sort((a, b) => {
@@ -209,23 +210,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       };
     }
 
-    const matchedDebtors = sortedDebtors.filter(({debtor, stats}) => {
-      const rowText = debtor.owingEntries
-        .flatMap((e) => [
-          e.recordedAt,
-          formatDateLabel(e.recordedAt),
-          ...e.rows.map((r) => `${r.quantity} ${r.item} ${r.price}`),
-        ])
-        .join(' ');
-      const payText = debtor.payments.map((p) => `${p.note} ${p.amount}`).join(' ');
-      const hay =
-        `${debtor.customerName} ${debtor.itemsSummary} ${rowText} ${payText} ${debtor.totalOwed} ${stats.balanceRemaining}`.toLowerCase();
-      return hay.includes(q);
-    });
+    const matchedDebtors = sortedDebtors.filter(({debtor}) =>
+      normalizeSearchText(debtor.customerName).includes(q),
+    );
 
     const matchedAllPurchases = sortedPurchases.filter((p) => {
-      const hay =
-        `${p.quantity} ${p.itemName} ${p.supplierOrMarket} ${p.notes} ${p.purchasedAt} ${formatDateLabel(p.purchasedAt)} ${p.totalAmount}`.toLowerCase();
+      const hay = normalizeSearchText(
+        `${p.quantity} ${p.itemName} ${p.supplierOrMarket} ${p.notes} ${p.purchasedAt} ${formatDateLabel(p.purchasedAt)} ${p.totalAmount}`,
+      );
       return hay.includes(q);
     });
 
@@ -836,7 +828,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {(searchScope === 'all' || searchScope === 'debtors') && (
+                  {(searchScope === 'debtors' ||
+                    (searchScope === 'all' &&
+                      (!hasQuery || searchResults.matchedDebtors.length > 0))) && (
                     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                       <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                         <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -935,7 +929,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     </section>
                   )}
 
-                  {(searchScope === 'all' || searchScope === 'market') && (
+                  {(searchScope === 'market' ||
+                    (searchScope === 'all' &&
+                      (!hasQuery || displayedGoods.length > 0))) && (
                     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                         <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">

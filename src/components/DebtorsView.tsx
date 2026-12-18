@@ -25,6 +25,7 @@ import {
   getDebtorStats,
   getOverdueThreshold,
   getOwingEntriesStats,
+  normalizeSearchText,
 } from '../utils/format';
 import {LongPressRecordWrapper} from './LongPressRecordWrapper';
 import {SwipeableAcknowledgeBar} from './SwipeableAcknowledgeBar';
@@ -136,7 +137,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
   }, [debtors, overdueThreshold]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeSearchText(search);
     return debtors
       .map((d) => ({debtor: d, stats: getDebtorStats(d)}))
       .filter(({debtor, stats}) => {
@@ -158,8 +159,9 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
             ])
             .join(' ');
           const payText = debtor.payments.map((p) => `${p.note} ${p.amount}`).join(' ');
-          const hay =
-            `${debtor.customerName} ${debtor.itemsSummary} ${allRowText} ${payText} ${debtor.totalOwed} ${stats.balanceRemaining}`.toLowerCase();
+          const hay = normalizeSearchText(
+            `${debtor.customerName} ${debtor.itemsSummary} ${allRowText} ${payText} ${debtor.totalOwed} ${stats.balanceRemaining}`,
+          );
           if (!hay.includes(q)) return false;
         }
         return true;

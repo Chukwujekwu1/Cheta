@@ -1,12 +1,21 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Plus, Trash2, X} from 'lucide-react';
-import type {MarketPurchase, ShopSettings} from '../types';
+import type {DebtorRecord, MarketPurchase, ShopSettings} from '../types';
 import {
   formatMoney,
   getTodayISODate,
   parseAlphanumericQuantity,
 } from '../utils/format';
 import {createId} from '../utils/storage';
+import {
+  buildItemSuggestions,
+  buildSupplierSuggestions,
+  filterSuggestions,
+} from '../utils/suggestions';
+import {
+  AutocompleteDropdown,
+  type AutocompleteOption,
+} from './AutocompleteDropdown';
 
 interface MarketGridRow {
   id: string;
@@ -20,6 +29,8 @@ interface MarketGridRow {
 interface MarketPurchaseSheetProps {
   isOpen: boolean;
   editingPurchases: MarketPurchase[];
+  existingPurchases: MarketPurchase[];
+  existingDebtors: DebtorRecord[];
   settings: ShopSettings;
   onClose: () => void;
   onSaveTrip: (payload: {
@@ -53,6 +64,8 @@ function makeBlankGridRow(): MarketGridRow {
 export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
   isOpen,
   editingPurchases,
+  existingPurchases,
+  existingDebtors,
   settings,
   onClose,
   onSaveTrip,
@@ -69,7 +82,23 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const [activeField, setActiveField] = useState<string | null>(null);
+  const [dismissedField, setDismissedField] = useState<string | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const supplierInputRef = useRef<HTMLInputElement | null>(null);
+  const itemInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const blurTimerRef = useRef<number | null>(null);
+
   const isEditing = editingPurchases.length > 0;
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,6 +113,9 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
     if (!isOpen) return;
     setError('');
     setConfirmDelete(false);
+    setActiveField(null);
+    setDismissedField(null);
+    setHighlightedIndex(-1);
     if (editingPurchases.length > 0) {
       const first = editingPurchases[0];
       setPurchasedAt(first.purchasedAt || getTodayISODate());
@@ -114,6 +146,46 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
     }, 180);
   };
 
+  const allSupplierSuggestions = useMemo(
+    () => buildSupplierSuggestions(existingPurchases),
+    [existingPurchases],
+  );
+
+  const allItemSuggestions = useMemo(
+    () => buildItemSuggestions(existingDebtors, existingPurchases, 'goods'),
+    [existingDebtors, existingPurchases],
+  );
+
+  const activeSuggestions = useMemo<AutocompleteOption[]>(() => {
+    if (!activeField || dismissedField === activeField) return [];
+    if (activeField === 'supplier') {
+      return filterSuggestions(allSupplierSuggestions, supplierOrMarket);
+    }
+    if (activeField.startsWith('item:')) {
+      const rowId = activeField.slice(5);
+      const row = rows.find((r) => r.id === rowId);
+      if (!row) return [];
+      return filterSuggestions(allItemSuggestions, row.itemName);
+    }
+    return [];
+  }, [
+    activeField,
+    dismissedField,
+    allSupplierSuggestions,
+    supplierOrMarket,
+    rows,
+    allItemSuggestions,
+  ]);
+
+  const activeAnchorEl = useMemo(() => {
+    if (!activeField) return null;
+    if (activeField === 'supplier') return supplierInputRef.current;
+    if (activeField.startsWith('item:')) {
+      return itemInputRefs.current[activeField.slice(5)] ?? null;
+    }
+    return null;
+  }, [activeField]);
+
   const summary = useMemo(() => {
     let total = 0;
     let filledCount = 0;
@@ -136,8 +208,69 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
 
   const sym = settings.currencySymbol;
 
+  const cancelBlurClose = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  };
+
+  const scheduleBlurClose = () => {
+    cancelBlurClose();
+    blurTimerRef.current = window.setTimeout(() => {
+      setActiveField(null);
+      setHighlightedIndex(-1);
+    }, 140);
+  };
+
   const updateRow = (rowId: string, updater: (r: MarketGridRow) => MarketGridRow) => {
     setRows((prev) => prev.map((r) => (r.id === rowId ? updater(r) : r)));
+  };
+
+  const handleSelectSuggestion = (option: AutocompleteOption) => {
+    cancelBlurClose();
+    if (activeField === 'supplier') {
+      setSupplierOrMarket(option.label);
+      setDismissedField('supplier');
+      setActiveField(null);
+      setHighlightedIndex(-1);
+      return;
+    }
+
+    if (activeField && activeField.startsWith('item:')) {
+      const rowId = activeField.slice(5);
+      updateRow(rowId, (r) => ({
+        ...r,
+        itemName: option.label,
+      }));
+      setDismissedField(activeField);
+      setActiveField(null);
+      setHighlightedIndex(-1);
+    }
+  };
+
+  const handleSuggestionKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (activeSuggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        prev < activeSuggestions.length - 1 ? prev + 1 : 0,
+      );
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        prev > 0 ? prev - 1 : activeSuggestions.length - 1,
+      );
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (activeField) setDismissedField(activeField);
+      setHighlightedIndex(-1);
+    } else if (e.key === 'Enter' && highlightedIndex >= 0) {
+      e.preventDefault();
+      const chosen = activeSuggestions[highlightedIndex];
+      if (chosen) handleSelectSuggestion(chosen);
+    }
   };
 
   const handleQuantityChange = (rowId: string, nextQty: string) => {
@@ -320,11 +453,31 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
                 Supplier / Market
               </label>
               <input
+                ref={supplierInputRef}
                 id="supplierOrMarket"
                 type="text"
+                autoComplete="off"
                 maxLength={80}
                 value={supplierOrMarket}
-                onChange={(e) => setSupplierOrMarket(e.target.value)}
+                aria-autocomplete="list"
+                aria-expanded={
+                  activeField === 'supplier' && activeSuggestions.length > 0
+                }
+                aria-controls="purchase-sheet-suggestions"
+                onFocus={(e) => {
+                  cancelBlurClose();
+                  setActiveField('supplier');
+                  setHighlightedIndex(-1);
+                  handleCellFocus(e);
+                }}
+                onBlur={scheduleBlurClose}
+                onKeyDown={handleSuggestionKeyDown}
+                onChange={(e) => {
+                  setSupplierOrMarket(e.target.value);
+                  setActiveField('supplier');
+                  setDismissedField(null);
+                  setHighlightedIndex(-1);
+                }}
                 placeholder="e.g. Mile 12 Market"
                 className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800 sm:text-sm"
               />
@@ -422,78 +575,101 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {rows.map((row, idx) => (
-                    <tr key={row.id} className="align-middle hover:bg-slate-50/40 dark:hover:bg-slate-800/40">
-                      <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-                        {idx + 1}
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="text"
-                          maxLength={24}
-                          value={row.quantity}
-                          onFocus={handleCellFocus}
-                          onChange={(e) => handleQuantityChange(row.id, e.target.value)}
-                          placeholder="e.g. 4 bags"
-                          aria-label={`Row ${idx + 1} quantity`}
-                          className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={row.itemName}
-                          onFocus={handleCellFocus}
-                          onChange={(e) =>
-                            updateRow(row.id, (r) => ({...r, itemName: e.target.value}))
-                          }
-                          placeholder="Item bought"
-                          aria-label={`Row ${idx + 1} item`}
-                          className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          min="0"
-                          value={row.unitPriceStr}
-                          onFocus={handleCellFocus}
-                          onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
-                          placeholder="0"
-                          aria-label={`Row ${idx + 1} unit price`}
-                          className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          min="0"
-                          value={row.priceStr}
-                          onFocus={handleCellFocus}
-                          onChange={(e) => handlePriceChange(row.id, e.target.value)}
-                          placeholder="0"
-                          aria-label={`Row ${idx + 1} total price`}
-                          className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="p-0.5 text-center">
-                        <button
-                          type="button"
-                          disabled={rows.length <= 1}
-                          onClick={() => handleRemoveRow(row.id)}
-                          aria-label={`Remove row ${idx + 1}`}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 dark:text-slate-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 md:h-9 md:w-9"
-                        >
-                          <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {rows.map((row, idx) => {
+                    const fieldKey = `item:${row.id}`;
+                    return (
+                      <tr key={row.id} className="align-middle hover:bg-slate-50/40 dark:hover:bg-slate-800/40">
+                        <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                          {idx + 1}
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            type="text"
+                            maxLength={24}
+                            value={row.quantity}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handleQuantityChange(row.id, e.target.value)}
+                            placeholder="e.g. 4 bags"
+                            aria-label={`Row ${idx + 1} quantity`}
+                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            ref={(el) => {
+                              itemInputRefs.current[row.id] = el;
+                            }}
+                            type="text"
+                            autoComplete="off"
+                            maxLength={80}
+                            value={row.itemName}
+                            aria-autocomplete="list"
+                            aria-expanded={
+                              activeField === fieldKey && activeSuggestions.length > 0
+                            }
+                            aria-controls="purchase-sheet-suggestions"
+                            onFocus={(e) => {
+                              cancelBlurClose();
+                              setActiveField(fieldKey);
+                              setHighlightedIndex(-1);
+                              handleCellFocus(e);
+                            }}
+                            onBlur={scheduleBlurClose}
+                            onKeyDown={handleSuggestionKeyDown}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              updateRow(row.id, (r) => ({...r, itemName: nextVal}));
+                              setActiveField(fieldKey);
+                              setDismissedField(null);
+                              setHighlightedIndex(-1);
+                            }}
+                            placeholder="Item bought"
+                            aria-label={`Row ${idx + 1} item`}
+                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={row.unitPriceStr}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
+                            placeholder="0"
+                            aria-label={`Row ${idx + 1} unit price`}
+                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={row.priceStr}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handlePriceChange(row.id, e.target.value)}
+                            placeholder="0"
+                            aria-label={`Row ${idx + 1} total price`}
+                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="p-0.5 text-center">
+                          <button
+                            type="button"
+                            disabled={rows.length <= 1}
+                            onClick={() => handleRemoveRow(row.id)}
+                            aria-label={`Remove row ${idx + 1}`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 dark:text-slate-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 md:h-9 md:w-9"
+                          >
+                            <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
@@ -604,6 +780,16 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
           )}
         </div>
       </form>
+
+      <AutocompleteDropdown
+        anchorEl={activeAnchorEl}
+        isOpen={activeSuggestions.length > 0}
+        options={activeSuggestions}
+        highlightedIndex={highlightedIndex}
+        listboxId="purchase-sheet-suggestions"
+        onHighlight={setHighlightedIndex}
+        onSelect={handleSelectSuggestion}
+      />
     </div>
   );
 };

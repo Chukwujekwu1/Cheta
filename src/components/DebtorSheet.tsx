@@ -1,12 +1,26 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Plus, Trash2, X} from 'lucide-react';
-import type {DebtorRecord, OwingLineItem, ShopSettings} from '../types';
+import type {
+  DebtorRecord,
+  MarketPurchase,
+  OwingLineItem,
+  ShopSettings,
+} from '../types';
 import {
   formatMoney,
   getTodayISODate,
   parseAlphanumericQuantity,
 } from '../utils/format';
 import {createId} from '../utils/storage';
+import {
+  buildCustomerSuggestions,
+  buildItemSuggestions,
+  filterSuggestions,
+} from '../utils/suggestions';
+import {
+  AutocompleteDropdown,
+  type AutocompleteOption,
+} from './AutocompleteDropdown';
 
 interface EditableRow extends OwingLineItem {
   unitPriceStr: string;
@@ -17,6 +31,7 @@ interface EditableRow extends OwingLineItem {
 interface DebtorSheetProps {
   isOpen: boolean;
   existingDebtors: DebtorRecord[];
+  existingPurchases: MarketPurchase[];
   targetDebtor: DebtorRecord | null;
   settings: ShopSettings;
   onClose: () => void;
@@ -44,6 +59,7 @@ function makeBlankRow(): EditableRow {
 export const DebtorSheet: React.FC<DebtorSheetProps> = ({
   isOpen,
   existingDebtors,
+  existingPurchases,
   targetDebtor,
   settings,
   onClose,
@@ -58,6 +74,22 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
   ]);
   const [error, setError] = useState('');
 
+  const [activeField, setActiveField] = useState<string | null>(null);
+  const [dismissedField, setDismissedField] = useState<string | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const customerInputRef = useRef<HTMLInputElement | null>(null);
+  const itemInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const blurTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -70,6 +102,9 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setActiveField(null);
+    setDismissedField(null);
+    setHighlightedIndex(-1);
     if (targetDebtor) {
       setCustomerName(targetDebtor.customerName);
       setRecordedAt(getTodayISODate());
@@ -97,6 +132,48 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
     );
   }, [customerName, existingDebtors]);
 
+  const allCustomerSuggestions = useMemo(
+    () => buildCustomerSuggestions(existingDebtors),
+    [existingDebtors],
+  );
+
+  const allItemSuggestions = useMemo(
+    () => buildItemSuggestions(existingDebtors, existingPurchases, 'owing'),
+    [existingDebtors, existingPurchases],
+  );
+
+  const activeSuggestions = useMemo<AutocompleteOption[]>(() => {
+    if (!activeField || dismissedField === activeField) return [];
+    if (activeField === 'customer') {
+      if (targetDebtor) return [];
+      return filterSuggestions(allCustomerSuggestions, customerName);
+    }
+    if (activeField.startsWith('item:')) {
+      const rowId = activeField.slice(5);
+      const row = rows.find((r) => r.id === rowId);
+      if (!row) return [];
+      return filterSuggestions(allItemSuggestions, row.item);
+    }
+    return [];
+  }, [
+    activeField,
+    dismissedField,
+    targetDebtor,
+    allCustomerSuggestions,
+    customerName,
+    rows,
+    allItemSuggestions,
+  ]);
+
+  const activeAnchorEl = useMemo(() => {
+    if (!activeField) return null;
+    if (activeField === 'customer') return customerInputRef.current;
+    if (activeField.startsWith('item:')) {
+      return itemInputRefs.current[activeField.slice(5)] ?? null;
+    }
+    return null;
+  }, [activeField]);
+
   const summary = useMemo(() => {
     let total = 0;
     let filledCount = 0;
@@ -119,11 +196,72 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
 
   const sym = settings.currencySymbol;
 
+  const cancelBlurClose = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  };
+
+  const scheduleBlurClose = () => {
+    cancelBlurClose();
+    blurTimerRef.current = window.setTimeout(() => {
+      setActiveField(null);
+      setHighlightedIndex(-1);
+    }, 140);
+  };
+
   const updateRow = (
     rowId: string,
     updater: (row: EditableRow) => EditableRow,
   ) => {
     setRows((prev) => prev.map((r) => (r.id === rowId ? updater(r) : r)));
+  };
+
+  const handleSelectSuggestion = (option: AutocompleteOption) => {
+    cancelBlurClose();
+    if (activeField === 'customer') {
+      setCustomerName(option.label);
+      setDismissedField('customer');
+      setActiveField(null);
+      setHighlightedIndex(-1);
+      return;
+    }
+
+    if (activeField && activeField.startsWith('item:')) {
+      const rowId = activeField.slice(5);
+      updateRow(rowId, (r) => ({
+        ...r,
+        item: option.label,
+      }));
+      setDismissedField(activeField);
+      setActiveField(null);
+      setHighlightedIndex(-1);
+    }
+  };
+
+  const handleSuggestionKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (activeSuggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        prev < activeSuggestions.length - 1 ? prev + 1 : 0,
+      );
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        prev > 0 ? prev - 1 : activeSuggestions.length - 1,
+      );
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (activeField) setDismissedField(activeField);
+      setHighlightedIndex(-1);
+    } else if (e.key === 'Enter' && highlightedIndex >= 0) {
+      e.preventDefault();
+      const chosen = activeSuggestions[highlightedIndex];
+      if (chosen) handleSelectSuggestion(chosen);
+    }
   };
 
   const handleQuantityChange = (rowId: string, nextQty: string) => {
@@ -298,14 +436,35 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
                 Person Name *
               </label>
               <input
+                ref={customerInputRef}
                 id="customerName"
                 type="text"
-                list="existing-debtor-names"
+                autoComplete="off"
                 maxLength={80}
                 required
                 readOnly={Boolean(targetDebtor)}
                 value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
+                aria-autocomplete="list"
+                aria-expanded={
+                  activeField === 'customer' && activeSuggestions.length > 0
+                }
+                aria-controls="debtor-sheet-suggestions"
+                onFocus={(e) => {
+                  cancelBlurClose();
+                  if (!targetDebtor) {
+                    setActiveField('customer');
+                    setHighlightedIndex(-1);
+                  }
+                  handleCellFocus(e);
+                }}
+                onBlur={scheduleBlurClose}
+                onKeyDown={handleSuggestionKeyDown}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  setActiveField('customer');
+                  setDismissedField(null);
+                  setHighlightedIndex(-1);
+                }}
                 placeholder="e.g. Mama Chinedu"
                 className={`mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 sm:text-sm ${
                   targetDebtor
@@ -313,11 +472,6 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
                     : 'bg-slate-50 focus:bg-white dark:bg-slate-800 dark:focus:bg-slate-800'
                 }`}
               />
-              <datalist id="existing-debtor-names">
-                {existingDebtors.map((d) => (
-                  <option key={d.id} value={d.customerName} />
-                ))}
-              </datalist>
               {matchedExistingPerson && (
                 <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                   Adds a new owing record under {matchedExistingPerson.customerName} (existing records stay unchanged).
@@ -415,78 +569,101 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {rows.map((row, idx) => (
-                    <tr key={row.id} className="align-middle hover:bg-slate-50/40 dark:hover:bg-slate-800/40">
-                      <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-                        {idx + 1}
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="text"
-                          maxLength={24}
-                          value={row.quantity}
-                          onFocus={handleCellFocus}
-                          onChange={(e) => handleQuantityChange(row.id, e.target.value)}
-                          placeholder="e.g. 2pcs"
-                          aria-label={`Row ${idx + 1} quantity`}
-                          className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="text"
-                          maxLength={70}
-                          value={row.item}
-                          onFocus={handleCellFocus}
-                          onChange={(e) =>
-                            updateRow(row.id, (r) => ({...r, item: e.target.value}))
-                          }
-                          placeholder="Item name"
-                          aria-label={`Row ${idx + 1} item`}
-                          className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          min="0"
-                          value={row.unitPriceStr}
-                          onFocus={handleCellFocus}
-                          onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
-                          placeholder="0"
-                          aria-label={`Row ${idx + 1} unit price`}
-                          className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          min="0"
-                          value={row.priceStr}
-                          onFocus={handleCellFocus}
-                          onChange={(e) => handlePriceChange(row.id, e.target.value)}
-                          placeholder="0"
-                          aria-label={`Row ${idx + 1} total price`}
-                          className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
-                        />
-                      </td>
-                      <td className="p-0.5 text-center">
-                        <button
-                          type="button"
-                          disabled={rows.length <= 1}
-                          onClick={() => handleRemoveRow(row.id)}
-                          aria-label={`Remove row ${idx + 1}`}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 dark:text-slate-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 md:h-9 md:w-9"
-                        >
-                          <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {rows.map((row, idx) => {
+                    const fieldKey = `item:${row.id}`;
+                    return (
+                      <tr key={row.id} className="align-middle hover:bg-slate-50/40 dark:hover:bg-slate-800/40">
+                        <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                          {idx + 1}
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            type="text"
+                            maxLength={24}
+                            value={row.quantity}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handleQuantityChange(row.id, e.target.value)}
+                            placeholder="e.g. 2pcs"
+                            aria-label={`Row ${idx + 1} quantity`}
+                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            ref={(el) => {
+                              itemInputRefs.current[row.id] = el;
+                            }}
+                            type="text"
+                            autoComplete="off"
+                            maxLength={70}
+                            value={row.item}
+                            aria-autocomplete="list"
+                            aria-expanded={
+                              activeField === fieldKey && activeSuggestions.length > 0
+                            }
+                            aria-controls="debtor-sheet-suggestions"
+                            onFocus={(e) => {
+                              cancelBlurClose();
+                              setActiveField(fieldKey);
+                              setHighlightedIndex(-1);
+                              handleCellFocus(e);
+                            }}
+                            onBlur={scheduleBlurClose}
+                            onKeyDown={handleSuggestionKeyDown}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              updateRow(row.id, (r) => ({...r, item: nextVal}));
+                              setActiveField(fieldKey);
+                              setDismissedField(null);
+                              setHighlightedIndex(-1);
+                            }}
+                            placeholder="Item name"
+                            aria-label={`Row ${idx + 1} item`}
+                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={row.unitPriceStr}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
+                            placeholder="0"
+                            aria-label={`Row ${idx + 1} unit price`}
+                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={row.priceStr}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handlePriceChange(row.id, e.target.value)}
+                            placeholder="0"
+                            aria-label={`Row ${idx + 1} total price`}
+                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="p-0.5 text-center">
+                          <button
+                            type="button"
+                            disabled={rows.length <= 1}
+                            onClick={() => handleRemoveRow(row.id)}
+                            aria-label={`Remove row ${idx + 1}`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 dark:text-slate-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 md:h-9 md:w-9"
+                          >
+                            <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
@@ -535,6 +712,16 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
           </button>
         </div>
       </form>
+
+      <AutocompleteDropdown
+        anchorEl={activeAnchorEl}
+        isOpen={activeSuggestions.length > 0}
+        options={activeSuggestions}
+        highlightedIndex={highlightedIndex}
+        listboxId="debtor-sheet-suggestions"
+        onHighlight={setHighlightedIndex}
+        onSelect={handleSelectSuggestion}
+      />
     </div>
   );
 };

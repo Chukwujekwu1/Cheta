@@ -19,6 +19,7 @@ import {
   getMonthStartISODate,
   getTodayISODate,
   getWeekAgoISODate,
+  normalizeSearchText,
   resolveGoodsUnitPrice,
 } from '../utils/format';
 import {exportPurchasesCsv} from '../utils/export';
@@ -52,7 +53,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
   const weekAgo = getWeekAgoISODate();
   const monthStart = getMonthStartISODate();
 
-  const trimmedQuery = search.trim().toLowerCase();
+  const trimmedQuery = normalizeSearchText(search);
 
   const filtered = useMemo(() => {
     return purchases
@@ -61,8 +62,9 @@ export const MarketView: React.FC<MarketViewProps> = ({
         if (dateRange === 'week' && p.purchasedAt < weekAgo) return false;
         if (dateRange === 'month' && p.purchasedAt < monthStart) return false;
         if (trimmedQuery) {
-          const hay =
-            `${p.quantity} ${p.itemName} ${p.supplierOrMarket} ${p.notes} ${p.purchasedAt} ${formatDateLabel(p.purchasedAt)} ${p.totalAmount}`.toLowerCase();
+          const hay = normalizeSearchText(
+            `${p.quantity} ${p.itemName} ${p.supplierOrMarket} ${p.notes} ${p.purchasedAt} ${formatDateLabel(p.purchasedAt)} ${p.totalAmount}`,
+          );
           if (!hay.includes(trimmedQuery)) return false;
         }
         return true;

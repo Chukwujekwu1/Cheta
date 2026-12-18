@@ -284,8 +284,17 @@ export function comparePurchasesNewestFirst(
   return b.id.localeCompare(a.id);
 }
 
+export function normalizeSearchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u201C\u201D\u2033]/g, '"')
+    .replace(/[\u2018\u2019\u2032]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function normalizeGoodsKey(itemName: string): string {
-  return itemName.trim().toLowerCase().replace(/\s+/g, ' ');
+  return normalizeSearchText(itemName);
 }
 
 export interface LatestGoodGroup {
