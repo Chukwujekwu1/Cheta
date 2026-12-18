@@ -2,8 +2,10 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {
   BookOpen,
   LayoutDashboard,
+  Moon,
   Settings,
   ShoppingBag,
+  Sun,
   Users,
 } from 'lucide-react';
 import {DebtorDetailSheet} from './components/DebtorDetailSheet';
@@ -13,7 +15,6 @@ import {MarketPurchaseSheet} from './components/MarketPurchaseSheet';
 import {MarketView} from './components/MarketView';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {OverviewView} from './components/OverviewView';
-import {PWAInstallButton} from './components/PWAInstallButton';
 import {SettingsView} from './components/SettingsView';
 import type {
   AppTab,
@@ -60,10 +61,41 @@ export default function App() {
 
   const [toast, setToast] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false,
+  );
+
+  const themeMode = store.settings.theme ?? 'system';
+  const isDarkMode =
+    themeMode === 'dark' || (themeMode === 'system' && systemPrefersDark);
 
   useEffect(() => {
     saveStore(store);
   }, [store]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    setSystemPrefersDark(media.matches);
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDarkMode ? '#0f172a' : '#047857');
+    }
+  }, [isDarkMode]);
 
   useEffect(() => {
     const pruneExpired = () => {
@@ -537,39 +569,57 @@ export default function App() {
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
+  const handleToggleDarkMode = () => {
+    const nextTheme = isDarkMode ? 'light' : 'dark';
+    setStore((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        theme: nextTheme,
+      },
+    }));
+    notify(nextTheme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled');
+  };
+
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#F7F8FA] text-[#0F172A]">
+    <div className="min-h-dvh overflow-x-hidden bg-[#F7F8FA] text-[#0F172A] dark:bg-slate-950 dark:text-slate-100">
       {/* Mobile compact sticky top app bar (52px) */}
-      <header className="sticky top-0 z-30 flex h-[52px] items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md lg:hidden pt-safe">
+      <header className="sticky top-0 z-30 flex h-[52px] items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:hidden pt-safe">
         <button
           type="button"
           onClick={() => handleSelectTab('overview')}
-          className="flex items-center gap-2 font-display text-base font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          className="flex items-center gap-2 font-display text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white dark:bg-emerald-600">
             <BookOpen className="h-4 w-4" />
           </span>
           Cheta
         </button>
 
-        <div className="flex items-center shrink-0">
-          <PWAInstallButton variant="header" />
-        </div>
+        <button
+          type="button"
+          onClick={handleToggleDarkMode}
+          aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 shrink-0"
+        >
+          {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
       </header>
 
       <div className="mx-auto flex max-w-7xl">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-slate-200 lg:bg-white lg:p-5">
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-slate-200 lg:bg-white lg:p-5 dark:lg:border-slate-800 dark:lg:bg-slate-900">
           <div className="space-y-6">
             <button
               type="button"
               onClick={() => handleSelectTab('overview')}
               className="flex items-center gap-2.5 px-1 text-left"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white dark:bg-emerald-600">
                 <BookOpen className="h-5 w-5" />
               </span>
-              <span className="font-display text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap">
+              <span className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
                 Cheta
               </span>
             </button>
@@ -584,8 +634,8 @@ export default function App() {
                     onClick={() => handleSelectTab(item.id)}
                     className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition whitespace-nowrap ${
                       active
-                        ? 'bg-emerald-50 text-emerald-800'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                     }`}
                   >
                     {item.icon}
@@ -596,8 +646,24 @@ export default function App() {
             </nav>
           </div>
 
-          <div className="pt-4">
-            <PWAInstallButton variant="card" />
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={handleToggleDarkMode}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <span className="flex items-center gap-2.5">
+                {isDarkMode ? (
+                  <Sun className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <Moon className="h-4 w-4 text-slate-600" />
+                )}
+                {isDarkMode ? 'Light Mode' : 'Dark Mode'}
+              </span>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {themeMode === 'system' ? 'Auto' : isDarkMode ? 'On' : 'Off'}
+              </span>
+            </button>
           </div>
         </aside>
 
@@ -676,29 +742,31 @@ export default function App() {
       {!keyboardOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed right-0 bottom-0 left-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden pb-safe"
+          className="fixed right-0 bottom-0 left-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:hidden pb-safe"
         >
-        <div className="grid h-[58px] grid-cols-4 items-center">
-          {navItems.map((item) => {
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition ${
-                  active ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {item.icon}
-                <span className="text-[11px] font-semibold tracking-tight whitespace-nowrap">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+          <div className="grid h-[58px] grid-cols-4 items-center">
+            {navItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition ${
+                    active
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {item.icon}
+                  <span className="text-[11px] font-semibold tracking-tight whitespace-nowrap">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       )}
 
       {/* Sheets & Modals */}
@@ -750,7 +818,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg lg:bottom-6"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 lg:bottom-6"
         >
           {toast}
         </div>

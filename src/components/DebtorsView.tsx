@@ -188,10 +188,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             People Owing Me
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Grouped by person name in spreadsheet rows &amp; columns with automatic totals.
           </p>
         </div>
@@ -204,15 +204,15 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
               exportDebtorsCsv(debtors);
               onNotify('Debtors Excel CSV downloaded');
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-700" />
+            <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
             Export CSV
           </button>
           <button
             type="button"
             onClick={onAddDebtor}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] whitespace-nowrap"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] whitespace-nowrap dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             <UserPlus className="h-4 w-4 shrink-0" />
             Record Owing
@@ -221,44 +221,44 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
       </div>
 
       <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
-        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-3.5 sm:col-span-1 sm:p-4">
-          <p className="text-xs font-medium text-slate-500">Outstanding</p>
-          <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-3.5 sm:col-span-1 sm:p-4 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Outstanding</p>
+          <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
             {formatMoney(summary.outstanding, sym)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
-          <p className="text-xs font-medium text-slate-500">Collected</p>
-          <p className="mt-1 font-mono text-base font-bold text-emerald-700 tabular-nums sm:text-xl">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Collected</p>
+          <p className="mt-1 font-mono text-base font-bold text-emerald-700 tabular-nums sm:text-xl dark:text-emerald-400">
             {formatMoney(summary.collected, sym)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
-          <p className="text-xs font-medium text-slate-500">Total Recorded</p>
-          <p className="mt-1 font-mono text-base font-bold text-slate-700 tabular-nums sm:text-xl">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Recorded</p>
+          <p className="mt-1 font-mono text-base font-bold text-slate-700 tabular-nums sm:text-xl dark:text-slate-200">
             {formatMoney(summary.totalOwed, sym)}
           </p>
         </div>
       </section>
 
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search person name or item..."
               aria-label="Search debtors"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-10 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-10 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-950"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+                className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -269,7 +269,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as DebtorSort)}
             aria-label="Sort debtors"
-            className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-medium text-slate-800 focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm"
+            className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-medium text-slate-800 focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-950"
           >
             <option value="oldest">Longest owing (Oldest first)</option>
             <option value="highest">Highest balance</option>
@@ -281,7 +281,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
         <div
           role="group"
           aria-label="Debtor status filter"
-          className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-5"
+          className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-5 dark:bg-slate-800"
         >
           {(
             [
@@ -299,11 +299,11 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
               className={`min-h-[38px] rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition whitespace-nowrap sm:px-2 sm:text-xs ${
                 filter === key
                   ? key === 'overdue'
-                    ? 'bg-rose-700 text-white shadow-sm'
-                    : 'bg-white text-slate-900 shadow-sm'
+                    ? 'bg-rose-700 text-white shadow-sm dark:bg-rose-600'
+                    : 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
                   : key === 'overdue' && summary.overdueCount > 0
-                    ? 'text-rose-700 hover:bg-rose-50'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/60'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               {label}
@@ -313,16 +313,16 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
       </div>
 
       {summary.overdueCount > 0 && summary.longestOverdue && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 dark:border-rose-800/70 dark:bg-rose-950/40">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700 dark:text-rose-400" />
             <div className="min-w-0">
-              <p className="text-xs font-bold text-rose-950 sm:text-sm">
+              <p className="text-xs font-bold text-rose-950 sm:text-sm dark:text-rose-100">
                 {summary.overdueCount}{' '}
                 {summary.overdueCount === 1 ? 'person has' : 'people have'} been owing for{' '}
                 {overdueThreshold}+ days
               </p>
-              <p className="mt-0.5 text-xs text-rose-800">
+              <p className="mt-0.5 text-xs text-rose-800 dark:text-rose-300">
                 Longest: <strong>{summary.longestOverdue.debtor.customerName}</strong> (
                 {formatOwingDuration(summary.longestOverdue.days)},{' '}
                 {formatMoney(summary.longestOverdue.balance, sym)})
@@ -334,7 +334,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
             <button
               type="button"
               onClick={() => handleCopyReminder(summary.longestOverdue!.debtor)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-900 hover:bg-rose-100 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-900 hover:bg-rose-100 whitespace-nowrap dark:border-rose-700 dark:bg-slate-900 dark:text-rose-200 dark:hover:bg-rose-950"
             >
               <Copy className="h-3.5 w-3.5" />
               Copy Reminder
@@ -346,7 +346,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                   setFilter('overdue');
                   setSortBy('oldest');
                 }}
-                className="inline-flex min-h-[36px] items-center rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 whitespace-nowrap dark:bg-rose-600 dark:hover:bg-rose-500"
               >
                 Show Overdue
               </button>
@@ -356,12 +356,12 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-          <Users className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-3 text-base font-semibold text-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+          <Users className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600" />
+          <p className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
             No debtors in this view
           </p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {debtors.length === 0
               ? 'Tap Record Owing to add items owed by a customer.'
               : 'Switch tabs or clear your search to see other records.'}
@@ -380,8 +380,8 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                 key={debtor.id}
                 className={`overflow-hidden rounded-2xl border-2 shadow-sm ${
                   isGroupSettled
-                    ? 'border-emerald-600 bg-emerald-50/40'
-                    : 'border-slate-400 bg-white'
+                    ? 'border-emerald-600 bg-emerald-50/40 dark:border-emerald-700 dark:bg-emerald-950/20'
+                    : 'border-slate-400 bg-white dark:border-slate-700 dark:bg-slate-900'
                 }`}
               >
                 <SwipeableAcknowledgeBar
@@ -389,12 +389,14 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                   actionLabel="Acknowledge Paid"
                   amountLabel={formatMoney(stats.balanceRemaining, sym)}
                   surfaceClassName={
-                    isGroupSettled ? 'bg-emerald-800 text-white' : 'bg-slate-800 text-white'
+                    isGroupSettled
+                      ? 'bg-emerald-800 text-white dark:bg-emerald-900'
+                      : 'bg-slate-800 text-white dark:bg-slate-800'
                   }
                   wrapperClassName={
                     isGroupSettled
-                      ? 'border-b-2 border-emerald-600'
-                      : 'border-b-2 border-slate-300'
+                      ? 'border-b-2 border-emerald-600 dark:border-emerald-700'
+                      : 'border-b-2 border-slate-300 dark:border-slate-700'
                   }
                   onAcknowledge={() => onAcknowledgePaid(debtor)}
                 >
@@ -511,7 +513,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                         }
                         className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition sm:flex-initial whitespace-nowrap ${
                           isGroupSettled
-                            ? 'bg-white text-emerald-900 hover:bg-emerald-50'
+                            ? 'bg-white text-emerald-900 hover:bg-emerald-50 dark:bg-emerald-500 dark:text-white dark:hover:bg-emerald-400'
                             : 'bg-emerald-500 text-white hover:bg-emerald-400'
                         }`}
                       >
@@ -523,7 +525,9 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
 
                 <div
                   className={`space-y-3 p-3 sm:p-4 ${
-                    isGroupSettled ? 'bg-emerald-100/50' : 'bg-slate-200/75'
+                    isGroupSettled
+                      ? 'bg-emerald-100/50 dark:bg-emerald-950/30'
+                      : 'bg-slate-200/75 dark:bg-slate-950/60'
                   }`}
                 >
                   {debtor.owingEntries.map((entry, entryIdx) => {
@@ -553,12 +557,12 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                         }
                         className={`overflow-hidden rounded-xl border-2 shadow-xs transition-colors ${
                           isDeleteOpen
-                            ? 'border-rose-500 bg-white'
+                            ? 'border-rose-500 bg-white dark:bg-slate-900'
                             : isRecordPaid
-                              ? 'border-emerald-500 bg-emerald-50/90'
+                              ? 'border-emerald-500 bg-emerald-50/90 dark:border-emerald-700 dark:bg-emerald-950/40'
                               : isRecordPartial
-                                ? 'border-amber-400 bg-amber-50/40'
-                                : 'border-slate-300 bg-white'
+                                ? 'border-amber-400 bg-amber-50/40 dark:border-amber-600/80 dark:bg-amber-950/25'
+                                : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900'
                         }`}
                       >
                         <SwipeableAcknowledgeBar
@@ -568,17 +572,17 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                           compact
                           surfaceClassName={
                             isRecordPaid
-                              ? 'bg-emerald-200/80 text-emerald-950'
+                              ? 'bg-emerald-200/80 text-emerald-950 dark:bg-emerald-900/70 dark:text-emerald-100'
                               : isRecordPartial
-                                ? 'bg-amber-100/90 text-amber-950'
-                                : 'bg-slate-100 text-slate-900'
+                                ? 'bg-amber-100/90 text-amber-950 dark:bg-amber-950/70 dark:text-amber-100'
+                                : 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100'
                           }
                           wrapperClassName={
                             isRecordPaid
-                              ? 'border-b border-emerald-300'
+                              ? 'border-b border-emerald-300 dark:border-emerald-800'
                               : isRecordPartial
-                                ? 'border-b border-amber-300'
-                                : 'border-b border-slate-200'
+                                ? 'border-b border-amber-300 dark:border-amber-800/80'
+                                : 'border-b border-slate-200 dark:border-slate-700'
                           }
                           onAcknowledge={() =>
                             onAcknowledgeRecordPaid(
@@ -595,10 +599,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <span
                                   className={`text-xs font-bold ${
                                     isRecordPaid
-                                      ? 'text-emerald-950'
+                                      ? 'text-emerald-950 dark:text-emerald-100'
                                       : isRecordPartial
-                                        ? 'text-amber-950'
-                                        : 'text-slate-800'
+                                        ? 'text-amber-950 dark:text-amber-100'
+                                        : 'text-slate-800 dark:text-slate-100'
                                   }`}
                                 >
                                   Record #{recordNum}
@@ -607,10 +611,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   <span
                                     className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ${
                                       entryStats.daysOwing >= overdueThreshold * 2
-                                        ? 'bg-rose-100 text-rose-800'
+                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
                                         : entryStats.daysOwing >= overdueThreshold
-                                          ? 'bg-amber-200/80 text-amber-950'
-                                          : 'bg-slate-200 text-slate-700'
+                                          ? 'bg-amber-200/80 text-amber-950 dark:bg-amber-800/70 dark:text-amber-100'
+                                          : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
                                     }`}
                                   >
                                     {entryStats.daysOwing > 0
@@ -621,7 +625,9 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <span
                                   aria-hidden="true"
                                   className={`mx-0.5 ${
-                                    isRecordPaid ? 'text-emerald-500' : 'text-slate-400'
+                                    isRecordPaid
+                                      ? 'text-emerald-500 dark:text-emerald-400'
+                                      : 'text-slate-400 dark:text-slate-500'
                                   }`}
                                 >
                                   ·
@@ -629,10 +635,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <span
                                   className={`text-[11px] font-medium ${
                                     isRecordPaid
-                                      ? 'text-emerald-800'
+                                      ? 'text-emerald-800 dark:text-emerald-300'
                                       : isRecordPartial
-                                        ? 'text-amber-800'
-                                        : 'text-slate-500'
+                                        ? 'text-amber-800 dark:text-amber-300'
+                                        : 'text-slate-500 dark:text-slate-400'
                                   }`}
                                 >
                                   Created{' '}
@@ -645,10 +651,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                               <p
                                 className={`mt-0.5 text-[10px] font-medium ${
                                   isRecordPaid
-                                    ? 'text-emerald-800/80'
+                                    ? 'text-emerald-800/80 dark:text-emerald-300/80'
                                     : isRecordPartial
-                                      ? 'text-amber-800/80'
-                                      : 'text-slate-500'
+                                      ? 'text-amber-800/80 dark:text-amber-300/80'
+                                      : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 {!isRecordPaid ? (
@@ -673,7 +679,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
 
                             <div className="flex items-center gap-1.5 shrink-0">
                               {isRecordPaid ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white dark:bg-emerald-600">
                                   <CheckCircle2 className="h-3 w-3" />
                                   Paid
                                 </span>
@@ -684,7 +690,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                     e.stopPropagation();
                                     onOpenDebtor(debtor, entry.id);
                                   }}
-                                  className="inline-flex min-h-[28px] items-center rounded-lg bg-emerald-700 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-emerald-800 whitespace-nowrap"
+                                  className="inline-flex min-h-[28px] items-center rounded-lg bg-emerald-700 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-emerald-800 whitespace-nowrap dark:bg-emerald-600 dark:hover:bg-emerald-500"
                                 >
                                   Pay ({formatMoney(entryStats.remaining, sym)})
                                 </button>
@@ -709,12 +715,12 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 title="Record options"
                                 className={`hidden md:inline-flex h-10 w-10 items-center justify-center rounded-lg transition ${
                                   isDeleteOpen
-                                    ? 'bg-rose-100 text-rose-800'
+                                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
                                     : isRecordPaid
-                                      ? 'text-emerald-900 hover:bg-emerald-300/60'
+                                      ? 'text-emerald-900 hover:bg-emerald-300/60 dark:text-emerald-200 dark:hover:bg-emerald-800/60'
                                       : isRecordPartial
-                                        ? 'text-amber-900 hover:bg-amber-200/70'
-                                        : 'text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
+                                        ? 'text-amber-900 hover:bg-amber-200/70 dark:text-amber-200 dark:hover:bg-amber-900/60'
+                                        : 'text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
                                 }`}
                               >
                                 <MoreVertical className="h-4 w-4" />
@@ -724,15 +730,15 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                         </SwipeableAcknowledgeBar>
 
                         {isDeleteOpen && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-3 py-2.5">
-                            <span className="text-xs font-bold text-rose-900">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-3 py-2.5 dark:border-rose-800/70 dark:bg-rose-950/50">
+                            <span className="text-xs font-bold text-rose-900 dark:text-rose-200">
                               Delete Record #{recordNum}?
                             </span>
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => setPendingDeleteEntry(null)}
-                                className="min-h-[34px] rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                className="min-h-[34px] rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 Cancel
                               </button>
@@ -742,7 +748,7 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   setPendingDeleteEntry(null);
                                   onDeleteOwingEntry(debtor.id, entry.id);
                                 }}
-                                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-rose-700 px-3 py-1 text-xs font-bold text-white hover:bg-rose-800"
+                                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-rose-700 px-3 py-1 text-xs font-bold text-white hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 Delete
@@ -757,28 +763,28 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                               <tr
                                 className={`border-b text-[10px] font-bold ${
                                   isRecordPaid
-                                    ? 'border-emerald-200 bg-emerald-100/90 text-emerald-800'
+                                    ? 'border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
                                     : isRecordPartial
-                                      ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                      : 'border-slate-200 bg-slate-100/90 text-slate-500'
+                                      ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300'
+                                      : 'border-slate-200 bg-slate-100/90 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400'
                                 }`}
                               >
                                 <th
                                   className={`sticky left-0 z-10 w-[36px] border-r px-2 py-1 text-center ${
                                     isRecordPaid
-                                      ? 'border-emerald-300 bg-emerald-200/80'
+                                      ? 'border-emerald-300 bg-emerald-200 dark:border-emerald-800 dark:bg-emerald-950'
                                       : isRecordPartial
-                                        ? 'border-amber-300 bg-amber-100/90'
-                                        : 'border-slate-300 bg-slate-200/80'
+                                        ? 'border-amber-300 bg-amber-100 dark:border-amber-800 dark:bg-amber-950'
+                                        : 'border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-800'
                                   }`}
                                 />
                                 <th
                                   className={`border-r px-2.5 py-1 text-center ${
                                     isRecordPaid
-                                      ? 'border-emerald-200'
+                                      ? 'border-emerald-200 dark:border-emerald-800'
                                       : isRecordPartial
-                                        ? 'border-amber-200'
-                                        : 'border-slate-200'
+                                        ? 'border-amber-200 dark:border-amber-800/70'
+                                        : 'border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   A
@@ -786,10 +792,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <th
                                   className={`border-r px-2.5 py-1 text-center ${
                                     isRecordPaid
-                                      ? 'border-emerald-200'
+                                      ? 'border-emerald-200 dark:border-emerald-800'
                                       : isRecordPartial
-                                        ? 'border-amber-200'
-                                        : 'border-slate-200'
+                                        ? 'border-amber-200 dark:border-amber-800/70'
+                                        : 'border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   B
@@ -797,10 +803,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <th
                                   className={`border-r px-2.5 py-1 text-center ${
                                     isRecordPaid
-                                      ? 'border-emerald-200'
+                                      ? 'border-emerald-200 dark:border-emerald-800'
                                       : isRecordPartial
-                                        ? 'border-amber-200'
-                                        : 'border-slate-200'
+                                        ? 'border-amber-200 dark:border-amber-800/70'
+                                        : 'border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   C
@@ -810,19 +816,19 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                               <tr
                                 className={`border-b text-[11px] font-bold ${
                                   isRecordPaid
-                                    ? 'border-emerald-300 bg-emerald-100 text-emerald-950'
+                                    ? 'border-emerald-300 bg-emerald-100 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-100'
                                     : isRecordPartial
-                                      ? 'border-amber-300 bg-amber-50/90 text-amber-950'
-                                      : 'border-slate-300 bg-slate-100 text-slate-700'
+                                      ? 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-100'
+                                      : 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                                 }`}
                               >
                                 <th
                                   className={`sticky left-0 z-10 w-[36px] border-r px-2 py-2 text-center ${
                                     isRecordPaid
-                                      ? 'border-emerald-300 bg-emerald-200/80'
+                                      ? 'border-emerald-300 bg-emerald-200 dark:border-emerald-800 dark:bg-emerald-950'
                                       : isRecordPartial
-                                        ? 'border-amber-300 bg-amber-100/90'
-                                        : 'border-slate-300 bg-slate-200/80'
+                                        ? 'border-amber-300 bg-amber-100 dark:border-amber-800 dark:bg-amber-950'
+                                        : 'border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-800'
                                   }`}
                                 >
                                   #
@@ -830,10 +836,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <th
                                   className={`w-[92px] border-r px-2.5 py-2 ${
                                     isRecordPaid
-                                      ? 'border-emerald-200'
+                                      ? 'border-emerald-200 dark:border-emerald-800'
                                       : isRecordPartial
-                                        ? 'border-amber-200'
-                                        : 'border-slate-200'
+                                        ? 'border-amber-200 dark:border-amber-800/70'
+                                        : 'border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   Quantity
@@ -841,10 +847,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <th
                                   className={`min-w-[140px] border-r px-2.5 py-2 ${
                                     isRecordPaid
-                                      ? 'border-emerald-200'
+                                      ? 'border-emerald-200 dark:border-emerald-800'
                                       : isRecordPartial
-                                        ? 'border-amber-200'
-                                        : 'border-slate-200'
+                                        ? 'border-amber-200 dark:border-amber-800/70'
+                                        : 'border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   Item
@@ -852,10 +858,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <th
                                   className={`w-[96px] border-r px-2.5 py-2 text-right ${
                                     isRecordPaid
-                                      ? 'border-emerald-200'
+                                      ? 'border-emerald-200 dark:border-emerald-800'
                                       : isRecordPartial
-                                        ? 'border-amber-200'
-                                        : 'border-slate-200'
+                                        ? 'border-amber-200 dark:border-amber-800/70'
+                                        : 'border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   Unit Price
@@ -868,24 +874,28 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                             <tbody
                               className={`divide-y ${
                                 isRecordPaid
-                                  ? 'divide-emerald-200'
+                                  ? 'divide-emerald-200 dark:divide-emerald-800/70'
                                   : isRecordPartial
-                                    ? 'divide-amber-200'
-                                    : 'divide-slate-200'
+                                    ? 'divide-amber-200 dark:divide-amber-800/50'
+                                    : 'divide-slate-200 dark:divide-slate-800'
                               }`}
                             >
                               {entry.rows.map((row, rowIdx) => (
                                 <tr
                                   key={row.id}
-                                  className={isRecordPaid ? 'bg-emerald-50/70' : undefined}
+                                  className={
+                                    isRecordPaid
+                                      ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
+                                      : 'dark:bg-slate-900'
+                                  }
                                 >
                                   <td
                                     className={`sticky left-0 z-10 border-r px-2 py-2.5 text-center font-mono text-[11px] font-semibold ${
                                       isRecordPaid
-                                        ? 'border-emerald-300 bg-emerald-100 text-emerald-900'
+                                        ? 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
                                         : isRecordPartial
-                                          ? 'border-amber-300 bg-amber-100/70 text-amber-900'
-                                          : 'border-slate-300 bg-slate-100 text-slate-600'
+                                          ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                                          : 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
                                     }`}
                                   >
                                     {rowIdx + 1}
@@ -893,10 +903,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   <td
                                     className={`border-r px-2.5 py-2.5 font-medium whitespace-nowrap ${
                                       isRecordPaid
-                                        ? 'border-emerald-200 text-emerald-900'
+                                        ? 'border-emerald-200 text-emerald-900 dark:border-emerald-800/70 dark:text-emerald-200'
                                         : isRecordPartial
-                                          ? 'border-amber-200 text-slate-700'
-                                          : 'border-slate-200 text-slate-700'
+                                          ? 'border-amber-200 text-slate-700 dark:border-amber-800/50 dark:text-slate-300'
+                                          : 'border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-300'
                                     }`}
                                   >
                                     {row.quantity}
@@ -904,10 +914,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   <td
                                     className={`border-r px-2.5 py-2.5 font-semibold ${
                                       isRecordPaid
-                                        ? 'border-emerald-200 text-emerald-950'
+                                        ? 'border-emerald-200 text-emerald-950 dark:border-emerald-800/70 dark:text-emerald-100'
                                         : isRecordPartial
-                                          ? 'border-amber-200 text-slate-900'
-                                          : 'border-slate-200 text-slate-900'
+                                          ? 'border-amber-200 text-slate-900 dark:border-amber-800/50 dark:text-slate-100'
+                                          : 'border-slate-200 text-slate-900 dark:border-slate-800 dark:text-slate-100'
                                     }`}
                                   >
                                     {row.item}
@@ -915,10 +925,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   <td
                                     className={`border-r px-2.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
                                       isRecordPaid
-                                        ? 'border-emerald-200 text-emerald-800'
+                                        ? 'border-emerald-200 text-emerald-800 dark:border-emerald-800/70 dark:text-emerald-300'
                                         : isRecordPartial
-                                          ? 'border-amber-200 text-slate-600'
-                                          : 'border-slate-200 text-slate-600'
+                                          ? 'border-amber-200 text-slate-600 dark:border-amber-800/50 dark:text-slate-400'
+                                          : 'border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-400'
                                     }`}
                                   >
                                     {row.unitPrice !== undefined
@@ -928,8 +938,8 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   <td
                                     className={`px-2.5 py-2.5 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
                                       isRecordPaid
-                                        ? 'text-emerald-900'
-                                        : 'text-slate-900'
+                                        ? 'text-emerald-900 dark:text-emerald-200'
+                                        : 'text-slate-900 dark:text-slate-100'
                                     }`}
                                   >
                                     {formatMoney(row.price, sym)}
@@ -941,19 +951,19 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                               <tr
                                 className={`border-t ${
                                   isRecordPaid
-                                    ? 'border-emerald-300 bg-emerald-200/70'
+                                    ? 'border-emerald-300 bg-emerald-200/70 dark:border-emerald-800 dark:bg-emerald-900/50'
                                     : isRecordPartial
-                                      ? 'border-amber-300 bg-amber-100/80'
-                                      : 'border-slate-300 bg-slate-100'
+                                      ? 'border-amber-300 bg-amber-100/80 dark:border-amber-800/70 dark:bg-amber-950/60'
+                                      : 'border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80'
                                 }`}
                               >
                                 <td
                                   className={`sticky left-0 z-10 border-r px-2 py-2 text-center font-mono text-[10px] font-bold ${
                                     isRecordPaid
-                                      ? 'border-emerald-300 bg-emerald-300/70 text-emerald-950'
+                                      ? 'border-emerald-300 bg-emerald-300 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
                                       : isRecordPartial
-                                        ? 'border-amber-300 bg-amber-200/70 text-amber-950'
-                                        : 'border-slate-300 bg-slate-200/80 text-slate-600'
+                                        ? 'border-amber-300 bg-amber-200 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                                        : 'border-slate-300 bg-slate-200 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                   }`}
                                 >
                                   Σ
@@ -962,10 +972,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                   colSpan={3}
                                   className={`border-r px-3 py-2 text-right text-[11px] font-bold ${
                                     isRecordPaid
-                                      ? 'border-emerald-300 text-emerald-950'
+                                      ? 'border-emerald-300 text-emerald-950 dark:border-emerald-800 dark:text-emerald-200'
                                       : isRecordPartial
-                                        ? 'border-amber-300 text-amber-950'
-                                        : 'border-slate-200 text-slate-600'
+                                        ? 'border-amber-300 text-amber-950 dark:border-amber-800/70 dark:text-amber-200'
+                                        : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
                                   }`}
                                 >
                                   {isRecordPaid
@@ -977,10 +987,10 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                                 <td
                                   className={`px-2.5 py-2 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
                                     isRecordPaid
-                                      ? 'text-emerald-900'
+                                      ? 'text-emerald-900 dark:text-emerald-200'
                                       : isRecordPartial
-                                        ? 'text-amber-950'
-                                        : 'text-slate-900'
+                                        ? 'text-amber-950 dark:text-amber-200'
+                                        : 'text-slate-900 dark:text-slate-100'
                                   }`}
                                 >
                                   {isRecordPartial
@@ -999,8 +1009,8 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                 <div
                   className={`flex flex-wrap items-center justify-between gap-2 border-t-2 px-4 py-2.5 text-xs ${
                     isGroupSettled
-                      ? 'border-emerald-600 bg-emerald-800 text-white'
-                      : 'border-slate-300 bg-slate-800 text-white'
+                      ? 'border-emerald-600 bg-emerald-800 text-white dark:border-emerald-700 dark:bg-emerald-900'
+                      : 'border-slate-300 bg-slate-800 text-white dark:border-slate-700 dark:bg-slate-800'
                   }`}
                 >
                   <span

@@ -30,12 +30,27 @@ class AppErrorBoundary extends React.Component<
 
   render() {
     if (this.state.errorMessage) {
+      const isDark = document.documentElement.classList.contains('dark');
       return (
-        <div style={{padding: '24px', fontFamily: 'system-ui, sans-serif'}}>
+        <div
+          style={{
+            minHeight: '100dvh',
+            padding: '24px',
+            fontFamily: 'system-ui, sans-serif',
+            background: isDark ? '#020617' : '#F7F8FA',
+            color: isDark ? '#F1F5F9' : '#0F172A',
+          }}
+        >
           <h1 style={{fontSize: '18px', fontWeight: 700, marginBottom: '8px'}}>
             Cheta could not load
           </h1>
-          <p style={{fontSize: '14px', color: '#475569', marginBottom: '16px'}}>
+          <p
+            style={{
+              fontSize: '14px',
+              color: isDark ? '#94A3B8' : '#475569',
+              marginBottom: '16px',
+            }}
+          >
             {this.state.errorMessage}
           </p>
           <button

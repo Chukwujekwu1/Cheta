@@ -252,25 +252,28 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="purchase-sheet-title"
-      className="fixed inset-0 z-50 flex flex-col bg-white sm:items-center sm:justify-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col bg-white dark:bg-slate-900 sm:items-center sm:justify-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-sm dark:sm:bg-black/65"
     >
       <form
         onSubmit={handleSubmit}
-        className="flex h-full w-full flex-col bg-white sm:animate-sheet-up sm:h-auto sm:max-h-[90dvh] sm:max-w-4xl sm:overflow-hidden sm:rounded-2xl sm:shadow-xl"
+        className="flex h-full w-full flex-col bg-white dark:bg-slate-900 sm:animate-sheet-up sm:h-auto sm:max-h-[90dvh] sm:max-w-4xl sm:overflow-hidden sm:rounded-2xl sm:border sm:border-transparent sm:shadow-xl dark:sm:border-slate-800"
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 pt-safe">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900 sm:px-5 sm:py-3.5 pt-safe">
           <div className="min-w-0">
-            <h2 id="purchase-sheet-title" className="truncate text-base font-bold text-slate-900 sm:text-lg">
+            <h2
+              id="purchase-sheet-title"
+              className="truncate text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg"
+            >
               {isEditing ? 'Edit Goods Sheet' : 'Record Goods Sheet'}
             </h2>
-            <p className="hidden truncate text-xs text-slate-500 sm:block">
+            <p className="hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block">
               Add one or multiple goods · Quantity accepts e.g. 4 bags, 2pcs
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 whitespace-nowrap sm:hidden"
+              className="inline-flex h-10 items-center rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap sm:hidden"
             >
               Save ({formatMoney(summary.total, sym)})
             </button>
@@ -278,7 +281,7 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 sm:h-11 sm:w-11"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 sm:h-11 sm:w-11"
             >
               <X className="h-5 w-5" />
             </button>
@@ -286,268 +289,238 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-3.5 py-3.5 sm:px-5 sm:py-4">
-            {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
-                {error}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="purchasedAt" className="block text-xs font-semibold text-slate-700">
-                  Purchase Date
-                </label>
-                <input
-                  id="purchasedAt"
-                  type="date"
-                  value={purchasedAt}
-                  onChange={(e) => setPurchasedAt(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="supplierOrMarket"
-                  className="block text-xs font-semibold text-slate-700"
-                >
-                  Supplier / Market
-                </label>
-                <input
-                  id="supplierOrMarket"
-                  type="text"
-                  maxLength={80}
-                  value={supplierOrMarket}
-                  onChange={(e) => setSupplierOrMarket(e.target.value)}
-                  placeholder="e.g. Mile 12 Market"
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="notes" className="block text-xs font-semibold text-slate-700">
-                  Notes (optional)
-                </label>
-                <input
-                  id="notes"
-                  type="text"
-                  maxLength={140}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Paid via transfer"
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm"
-                />
-              </div>
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+              {error}
             </div>
+          )}
 
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-800">
-                  Items ({summary.filledCount})
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleAddRows(1)}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Row
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddRows(3)}
-                    className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-                  >
-                    +3 Rows
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-slate-500 md:hidden">
-                <span>Excel sheet · swipe sideways for more columns</span>
-                <span className="font-mono font-semibold text-emerald-700 tabular-nums">
-                  Total: {formatMoney(summary.total, sym)}
-                </span>
-              </div>
-
-              {/* Unified Excel Grid (Mobile + Desktop) */}
-              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-slate-300 bg-white">
-                <table className="w-full min-w-[500px] border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-100/90 text-[10px] font-bold text-slate-500">
-                      <th className="sticky left-0 z-10 w-[38px] min-w-[38px] border-r border-slate-300 bg-slate-200/80 px-2 py-1 text-center" />
-                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">A</th>
-                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">B</th>
-                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">C</th>
-                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">D</th>
-                      <th className="px-1 py-1" />
-                    </tr>
-                    <tr className="border-b border-slate-300 bg-slate-100 text-[11px] font-bold text-slate-700">
-                      <th className="sticky left-0 z-10 w-[38px] min-w-[38px] border-r border-slate-300 bg-slate-200/80 px-2 py-2.5 text-center">
-                        #
-                      </th>
-                      <th className="w-[104px] min-w-[96px] border-r border-slate-200 px-2.5 py-2.5 whitespace-nowrap">
-                        Quantity
-                      </th>
-                      <th className="min-w-[160px] border-r border-slate-200 px-2.5 py-2.5 whitespace-nowrap">
-                        Item *
-                      </th>
-                      <th className="w-[106px] min-w-[104px] border-r border-slate-200 px-2.5 py-2.5 text-right whitespace-nowrap">
-                        Unit Price ({sym})
-                      </th>
-                      <th className="w-[114px] min-w-[108px] border-r border-slate-200 px-2.5 py-2.5 text-right whitespace-nowrap">
-                        Price ({sym}) *
-                      </th>
-                      <th className="w-[42px] min-w-[42px] px-1 py-2.5 text-center">
-                        <span className="sr-only">Remove</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {rows.map((row, idx) => (
-                      <tr key={row.id} className="align-middle hover:bg-slate-50/40">
-                        <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600">
-                          {idx + 1}
-                        </td>
-                        <td className="border-r border-slate-200 p-0">
-                          <input
-                            type="text"
-                            maxLength={24}
-                            value={row.quantity}
-                            onFocus={handleCellFocus}
-                            onChange={(e) => handleQuantityChange(row.id, e.target.value)}
-                            placeholder="e.g. 4 bags"
-                            aria-label={`Row ${idx + 1} quantity`}
-                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
-                          />
-                        </td>
-                        <td className="border-r border-slate-200 p-0">
-                          <input
-                            type="text"
-                            maxLength={80}
-                            value={row.itemName}
-                            onFocus={handleCellFocus}
-                            onChange={(e) =>
-                              updateRow(row.id, (r) => ({...r, itemName: e.target.value}))
-                            }
-                            placeholder="Item bought"
-                            aria-label={`Row ${idx + 1} item`}
-                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
-                          />
-                        </td>
-                        <td className="border-r border-slate-200 p-0">
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            step="any"
-                            min="0"
-                            value={row.unitPriceStr}
-                            onFocus={handleCellFocus}
-                            onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
-                            placeholder="0"
-                            aria-label={`Row ${idx + 1} unit price`}
-                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
-                          />
-                        </td>
-                        <td className="border-r border-slate-200 p-0">
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            step="any"
-                            min="0"
-                            value={row.priceStr}
-                            onFocus={handleCellFocus}
-                            onChange={(e) => handlePriceChange(row.id, e.target.value)}
-                            placeholder="0"
-                            aria-label={`Row ${idx + 1} total price`}
-                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
-                          />
-                        </td>
-                        <td className="p-0.5 text-center">
-                          <button
-                            type="button"
-                            disabled={rows.length <= 1}
-                            onClick={() => handleRemoveRow(row.id)}
-                            aria-label={`Remove row ${idx + 1}`}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 md:h-9 md:w-9"
-                          >
-                            <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t border-slate-300 bg-slate-100">
-                      <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-200/80 px-2 py-2.5 text-center font-mono text-[10px] font-bold text-slate-600">
-                        Σ
-                      </td>
-                      <td
-                        colSpan={3}
-                        className="border-r border-slate-200 px-3 py-2.5 text-right text-xs font-bold text-slate-700"
-                      >
-                        Grand Total ({summary.filledCount}{' '}
-                        {summary.filledCount === 1 ? 'row' : 'rows'})
-                      </td>
-                      <td className="border-r border-slate-200 px-2.5 py-2.5 text-right font-mono text-sm font-bold text-emerald-700 tabular-nums whitespace-nowrap">
-                        {formatMoney(summary.total, sym)}
-                      </td>
-                      <td className="px-1 py-2.5" />
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-            {/* Mobile Save & Delete inside scroll area so keyboard never crushes the Excel grid */}
-            <div className="space-y-2 pt-2 pb-6 sm:hidden">
-              <button
-                type="submit"
-                className="min-h-[48px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98]"
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="purchasedAt"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                {isEditing
-                  ? `Save Sheet (${formatMoney(summary.total, sym)})`
-                  : `Save ${summary.filledCount || ''} Goods ${summary.filledCount === 1 ? 'Item' : 'Items'} (${formatMoney(summary.total, sym)})`}
-              </button>
+                Purchase Date
+              </label>
+              <input
+                id="purchasedAt"
+                type="date"
+                value={purchasedAt}
+                onChange={(e) => setPurchasedAt(e.target.value)}
+                className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-800 sm:text-sm"
+              />
+            </div>
 
-              {isEditing && (
-                <div>
-                  {!confirmDelete ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(true)}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete This Goods Sheet
-                    </button>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onDeleteTrip(editingPurchases.map((p) => p.id))}
-                        className="min-h-[44px] rounded-xl bg-rose-700 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-800"
-                      >
-                        Confirm Delete
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        className="min-h-[44px] rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+            <div>
+              <label
+                htmlFor="supplierOrMarket"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Supplier / Market
+              </label>
+              <input
+                id="supplierOrMarket"
+                type="text"
+                maxLength={80}
+                value={supplierOrMarket}
+                onChange={(e) => setSupplierOrMarket(e.target.value)}
+                placeholder="e.g. Mile 12 Market"
+                className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800 sm:text-sm"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="notes"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Notes (optional)
+              </label>
+              <input
+                id="notes"
+                type="text"
+                maxLength={140}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Paid via transfer"
+                className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800 sm:text-sm"
+              />
             </div>
           </div>
 
-          <div className="hidden shrink-0 space-y-2 border-t border-slate-100 bg-white px-5 py-3 sm:block pb-safe">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Items ({summary.filledCount})
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleAddRows(1)}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-emerald-950 whitespace-nowrap"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Row
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddRows(3)}
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+                >
+                  +3 Rows
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 md:hidden">
+              <span>Excel sheet · swipe sideways for more columns</span>
+              <span className="font-mono font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                Total: {formatMoney(summary.total, sym)}
+              </span>
+            </div>
+
+            {/* Unified Excel Grid (Mobile + Desktop) */}
+            <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
+              <table className="w-full min-w-[500px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-100/90 text-[10px] font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400">
+                    <th className="sticky left-0 z-10 w-[38px] min-w-[38px] border-r border-slate-300 bg-slate-200 px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-800" />
+                    <th className="border-r border-slate-200 px-2.5 py-1 text-center dark:border-slate-700">
+                      A
+                    </th>
+                    <th className="border-r border-slate-200 px-2.5 py-1 text-center dark:border-slate-700">
+                      B
+                    </th>
+                    <th className="border-r border-slate-200 px-2.5 py-1 text-center dark:border-slate-700">
+                      C
+                    </th>
+                    <th className="border-r border-slate-200 px-2.5 py-1 text-center dark:border-slate-700">
+                      D
+                    </th>
+                    <th className="px-1 py-1" />
+                  </tr>
+                  <tr className="border-b border-slate-300 bg-slate-100 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    <th className="sticky left-0 z-10 w-[38px] min-w-[38px] border-r border-slate-300 bg-slate-200 px-2 py-2.5 text-center dark:border-slate-700 dark:bg-slate-800">
+                      #
+                    </th>
+                    <th className="w-[104px] min-w-[96px] border-r border-slate-200 px-2.5 py-2.5 dark:border-slate-700 whitespace-nowrap">
+                      Quantity
+                    </th>
+                    <th className="min-w-[160px] border-r border-slate-200 px-2.5 py-2.5 dark:border-slate-700 whitespace-nowrap">
+                      Item *
+                    </th>
+                    <th className="w-[106px] min-w-[104px] border-r border-slate-200 px-2.5 py-2.5 text-right dark:border-slate-700 whitespace-nowrap">
+                      Unit Price ({sym})
+                    </th>
+                    <th className="w-[114px] min-w-[108px] border-r border-slate-200 px-2.5 py-2.5 text-right dark:border-slate-700 whitespace-nowrap">
+                      Price ({sym}) *
+                    </th>
+                    <th className="w-[42px] min-w-[42px] px-1 py-2.5 text-center">
+                      <span className="sr-only">Remove</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {rows.map((row, idx) => (
+                    <tr key={row.id} className="align-middle hover:bg-slate-50/40 dark:hover:bg-slate-800/40">
+                      <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                        {idx + 1}
+                      </td>
+                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                        <input
+                          type="text"
+                          maxLength={24}
+                          value={row.quantity}
+                          onFocus={handleCellFocus}
+                          onChange={(e) => handleQuantityChange(row.id, e.target.value)}
+                          placeholder="e.g. 4 bags"
+                          aria-label={`Row ${idx + 1} quantity`}
+                          className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                        />
+                      </td>
+                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={row.itemName}
+                          onFocus={handleCellFocus}
+                          onChange={(e) =>
+                            updateRow(row.id, (r) => ({...r, itemName: e.target.value}))
+                          }
+                          placeholder="Item bought"
+                          aria-label={`Row ${idx + 1} item`}
+                          className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                        />
+                      </td>
+                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          min="0"
+                          value={row.unitPriceStr}
+                          onFocus={handleCellFocus}
+                          onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
+                          placeholder="0"
+                          aria-label={`Row ${idx + 1} unit price`}
+                          className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                        />
+                      </td>
+                      <td className="border-r border-slate-200 p-0 dark:border-slate-800">
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          min="0"
+                          value={row.priceStr}
+                          onFocus={handleCellFocus}
+                          onChange={(e) => handlePriceChange(row.id, e.target.value)}
+                          placeholder="0"
+                          aria-label={`Row ${idx + 1} total price`}
+                          className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-emerald-950/40 md:h-10 md:text-xs"
+                        />
+                      </td>
+                      <td className="p-0.5 text-center">
+                        <button
+                          type="button"
+                          disabled={rows.length <= 1}
+                          onClick={() => handleRemoveRow(row.id)}
+                          aria-label={`Remove row ${idx + 1}`}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 dark:text-slate-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 md:h-9 md:w-9"
+                        >
+                          <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                    <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-200 px-2 py-2.5 text-center font-mono text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      Σ
+                    </td>
+                    <td
+                      colSpan={3}
+                      className="border-r border-slate-200 px-3 py-2.5 text-right text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-300"
+                    >
+                      Grand Total ({summary.filledCount}{' '}
+                      {summary.filledCount === 1 ? 'row' : 'rows'})
+                    </td>
+                    <td className="border-r border-slate-200 px-2.5 py-2.5 text-right font-mono text-sm font-bold text-emerald-700 tabular-nums dark:border-slate-700 dark:text-emerald-400 whitespace-nowrap">
+                      {formatMoney(summary.total, sym)}
+                    </td>
+                    <td className="px-1 py-2.5" />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          {/* Mobile Save & Delete inside scroll area so keyboard never crushes the Excel grid */}
+          <div className="space-y-2 pt-2 pb-6 sm:hidden">
             <button
               type="submit"
-              className="min-h-[48px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98]"
+              className="min-h-[48px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {isEditing
                 ? `Save Sheet (${formatMoney(summary.total, sym)})`
@@ -560,7 +533,7 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950/80"
                   >
                     <Trash2 className="h-4 w-4" />
                     Delete This Goods Sheet
@@ -577,7 +550,7 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(false)}
-                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                       Cancel
                     </button>
@@ -586,6 +559,50 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
               </div>
             )}
           </div>
+        </div>
+
+        <div className="hidden shrink-0 space-y-2 border-t border-slate-100 bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-900 sm:block pb-safe">
+          <button
+            type="submit"
+            className="min-h-[48px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          >
+            {isEditing
+              ? `Save Sheet (${formatMoney(summary.total, sym)})`
+              : `Save ${summary.filledCount || ''} Goods ${summary.filledCount === 1 ? 'Item' : 'Items'} (${formatMoney(summary.total, sym)})`}
+          </button>
+
+          {isEditing && (
+            <div>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950/80"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete This Goods Sheet
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onDeleteTrip(editingPurchases.map((p) => p.id))}
+                    className="min-h-[44px] rounded-xl bg-rose-700 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-800"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="min-h-[44px] rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </form>
     </div>
   );

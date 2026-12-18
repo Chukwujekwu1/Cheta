@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   defaultMarket: '',
   overdueDaysThreshold: 7,
   paymentDetails: '',
+  theme: 'system',
 };
 
 export const EMPTY_STORE: OjaBookStore = {
@@ -310,6 +311,12 @@ export function validateStorePayload(raw: unknown): OjaBookStore | null {
       typeof rawSettings.lastBackupAt === 'string' && rawSettings.lastBackupAt
         ? rawSettings.lastBackupAt
         : undefined,
+    theme:
+      rawSettings.theme === 'light' ||
+      rawSettings.theme === 'dark' ||
+      rawSettings.theme === 'system'
+        ? rawSettings.theme
+        : 'system',
   };
 
   return {

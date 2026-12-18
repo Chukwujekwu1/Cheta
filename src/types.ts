@@ -50,6 +50,8 @@ export interface DebtorRecord {
 
 export type CurrencyCode = 'NGN' | 'USD' | 'GBP' | 'GHS' | 'EUR';
 
+export type ThemeMode = 'light' | 'dark' | 'system';
+
 export interface CurrencyOption {
   code: CurrencyCode;
   symbol: string;
@@ -64,6 +66,7 @@ export interface ShopSettings {
   overdueDaysThreshold?: number;
   paymentDetails?: string;
   lastBackupAt?: string;
+  theme?: ThemeMode;
 }
 
 export interface ClearedLedgerBatch {

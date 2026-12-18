@@ -17,7 +17,7 @@ export const SwipeableAcknowledgeBar: React.FC<SwipeableAcknowledgeBarProps> = (
   actionLabel,
   amountLabel,
   surfaceClassName,
-  wrapperClassName = 'border-b border-slate-200',
+  wrapperClassName = 'border-b border-slate-200 dark:border-slate-700',
   compact = false,
   onAcknowledge,
   children,
@@ -99,7 +99,7 @@ export const SwipeableAcknowledgeBar: React.FC<SwipeableAcknowledgeBarProps> = (
   };
 
   return (
-    <div className={`relative overflow-hidden bg-emerald-700 ${wrapperClassName}`}>
+    <div className={`relative overflow-hidden bg-emerald-700 dark:bg-emerald-800 ${wrapperClassName}`}>
       {canAcknowledge && (
         <div
           style={{width: `${ACTION_WIDTH}px`}}
