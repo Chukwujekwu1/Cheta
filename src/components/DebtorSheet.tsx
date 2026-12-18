@@ -1,0 +1,521 @@
+import React, {useEffect, useMemo, useState} from 'react';
+import {Plus, Trash2, X} from 'lucide-react';
+import type {DebtorRecord, OwingLineItem, ShopSettings} from '../types';
+import {
+  formatMoney,
+  getTodayISODate,
+  parseAlphanumericQuantity,
+} from '../utils/format';
+import {createId} from '../utils/storage';
+
+interface EditableRow extends OwingLineItem {
+  unitPriceStr: string;
+  priceStr: string;
+  priceManual: boolean;
+}
+
+interface DebtorSheetProps {
+  isOpen: boolean;
+  existingDebtors: DebtorRecord[];
+  targetDebtor: DebtorRecord | null;
+  settings: ShopSettings;
+  onClose: () => void;
+  onSave: (payload: {
+    targetDebtorId?: string;
+    customerName: string;
+    recordedAt: string;
+    rows: OwingLineItem[];
+  }) => void;
+}
+
+function makeBlankRow(): EditableRow {
+  return {
+    id: createId('row'),
+    quantity: '',
+    item: '',
+    unitPrice: undefined,
+    price: 0,
+    unitPriceStr: '',
+    priceStr: '',
+    priceManual: false,
+  };
+}
+
+export const DebtorSheet: React.FC<DebtorSheetProps> = ({
+  isOpen,
+  existingDebtors,
+  targetDebtor,
+  settings,
+  onClose,
+  onSave,
+}) => {
+  const [customerName, setCustomerName] = useState('');
+  const [recordedAt, setRecordedAt] = useState(getTodayISODate());
+  const [rows, setRows] = useState<EditableRow[]>([
+    makeBlankRow(),
+    makeBlankRow(),
+    makeBlankRow(),
+  ]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError('');
+    if (targetDebtor) {
+      setCustomerName(targetDebtor.customerName);
+      setRecordedAt(getTodayISODate());
+      setRows([makeBlankRow(), makeBlankRow(), makeBlankRow()]);
+    } else {
+      setCustomerName('');
+      setRecordedAt(getTodayISODate());
+      setRows([makeBlankRow(), makeBlankRow(), makeBlankRow()]);
+    }
+  }, [isOpen, targetDebtor]);
+
+  const handleCellFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    const el = e.currentTarget;
+    window.setTimeout(() => {
+      el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'smooth'});
+    }, 180);
+  };
+
+  const matchedExistingPerson = useMemo(() => {
+    const clean = customerName.trim().toLowerCase();
+    if (!clean) return null;
+    return (
+      existingDebtors.find((d) => d.customerName.trim().toLowerCase() === clean) ??
+      null
+    );
+  }, [customerName, existingDebtors]);
+
+  const summary = useMemo(() => {
+    let total = 0;
+    let filledCount = 0;
+    for (const r of rows) {
+      const p = parseFloat(r.priceStr);
+      if (Number.isFinite(p) && p > 0) {
+        total += p;
+      }
+      if (r.item.trim()) {
+        filledCount += 1;
+      }
+    }
+    return {
+      total: Number(total.toFixed(2)),
+      filledCount,
+    };
+  }, [rows]);
+
+  if (!isOpen) return null;
+
+  const sym = settings.currencySymbol;
+
+  const updateRow = (
+    rowId: string,
+    updater: (row: EditableRow) => EditableRow,
+  ) => {
+    setRows((prev) => prev.map((r) => (r.id === rowId ? updater(r) : r)));
+  };
+
+  const handleQuantityChange = (rowId: string, nextQty: string) => {
+    updateRow(rowId, (r) => {
+      const next: EditableRow = {...r, quantity: nextQty};
+      if (!r.priceManual) {
+        const numericQty = parseAlphanumericQuantity(nextQty);
+        const up = parseFloat(r.unitPriceStr);
+        if (numericQty !== null && Number.isFinite(up) && up >= 0) {
+          const total = Number((numericQty * up).toFixed(2));
+          next.price = total;
+          next.priceStr = String(total);
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleUnitPriceChange = (rowId: string, nextUnitPriceStr: string) => {
+    updateRow(rowId, (r) => {
+      const up = parseFloat(nextUnitPriceStr);
+      const next: EditableRow = {
+        ...r,
+        unitPriceStr: nextUnitPriceStr,
+        unitPrice: Number.isFinite(up) && up >= 0 ? up : undefined,
+        priceManual: false,
+      };
+      const numericQty = parseAlphanumericQuantity(r.quantity);
+      if (Number.isFinite(up) && up >= 0) {
+        const multiplier = numericQty !== null ? numericQty : 1;
+        const total = Number((multiplier * up).toFixed(2));
+        next.price = total;
+        next.priceStr = String(total);
+      }
+      return next;
+    });
+  };
+
+  const handlePriceChange = (rowId: string, nextPriceStr: string) => {
+    updateRow(rowId, (r) => {
+      const p = parseFloat(nextPriceStr);
+      return {
+        ...r,
+        priceStr: nextPriceStr,
+        price: Number.isFinite(p) && p >= 0 ? p : 0,
+        priceManual: true,
+      };
+    });
+  };
+
+  const handleAddRows = (count: number) => {
+    const extra = Array.from({length: count}, () => makeBlankRow());
+    setRows((prev) => [...prev, ...extra]);
+  };
+
+  const handleRemoveRow = (rowId: string) => {
+    setRows((prev) => (prev.length <= 1 ? prev : prev.filter((r) => r.id !== rowId)));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = customerName.trim();
+    if (!cleanName) {
+      setError('Enter the person name.');
+      return;
+    }
+
+    const cleanedRows: OwingLineItem[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const itemText = row.item.trim();
+      const qtyText = row.quantity.trim();
+      const priceNum = parseFloat(row.priceStr);
+      const upNum = row.unitPriceStr.trim() ? parseFloat(row.unitPriceStr) : undefined;
+
+      const isBlank =
+        !itemText && !qtyText && !row.unitPriceStr.trim() && !row.priceStr.trim();
+      if (isBlank) continue;
+
+      if (!itemText) {
+        setError(`Row ${i + 1}: enter the item name.`);
+        return;
+      }
+      if (!Number.isFinite(priceNum) || priceNum <= 0) {
+        setError(`Row ${i + 1} (${itemText}): enter a valid price greater than 0.`);
+        return;
+      }
+
+      cleanedRows.push({
+        id: row.id,
+        quantity: qtyText || '1',
+        item: itemText,
+        unitPrice:
+          upNum !== undefined && Number.isFinite(upNum) && upNum >= 0
+            ? Number(upNum.toFixed(2))
+            : undefined,
+        price: Number(priceNum.toFixed(2)),
+      });
+    }
+
+    if (cleanedRows.length === 0) {
+      setError('Enter at least one owing item row in the sheet.');
+      return;
+    }
+
+    onSave({
+      targetDebtorId: targetDebtor?.id ?? matchedExistingPerson?.id,
+      customerName: cleanName,
+      recordedAt: recordedAt || getTodayISODate(),
+      rows: cleanedRows,
+    });
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="debtor-sheet-title"
+      className="fixed inset-0 z-50 flex flex-col bg-white sm:items-center sm:justify-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-sm"
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="flex h-full w-full flex-col bg-white sm:animate-sheet-up sm:h-auto sm:max-h-[90dvh] sm:max-w-3xl sm:overflow-hidden sm:rounded-2xl sm:shadow-xl"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 pt-safe">
+          <div className="min-w-0">
+            <h2 id="debtor-sheet-title" className="truncate text-base font-bold text-slate-900 sm:text-lg">
+              {targetDebtor
+                ? `Add Another · ${targetDebtor.customerName}`
+                : 'Record Owing Sheet'}
+            </h2>
+            <p className="hidden truncate text-xs text-slate-500 sm:block">
+              {targetDebtor
+                ? 'Adds a new owing record without modifying previous ones'
+                : 'Saved records cannot be modified · Quantity accepts e.g. 2 bags, 3pcs'}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="submit"
+              className="inline-flex h-10 items-center rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 whitespace-nowrap sm:hidden"
+            >
+              Save ({formatMoney(summary.total, sym)})
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 sm:h-11 sm:w-11"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-3.5 py-3.5 sm:px-5 sm:py-4">
+            {error && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                {error}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="customerName" className="block text-xs font-semibold text-slate-700">
+                  Person Name *
+                </label>
+                <input
+                  id="customerName"
+                  type="text"
+                  list="existing-debtor-names"
+                  maxLength={80}
+                  required
+                  readOnly={Boolean(targetDebtor)}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="e.g. Mama Chinedu"
+                  className={`mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-base text-slate-900 focus:border-emerald-700 focus:outline-none sm:text-sm ${
+                    targetDebtor ? 'bg-slate-100 font-semibold text-slate-700' : 'bg-slate-50 focus:bg-white'
+                  }`}
+                />
+                <datalist id="existing-debtor-names">
+                  {existingDebtors.map((d) => (
+                    <option key={d.id} value={d.customerName} />
+                  ))}
+                </datalist>
+                {matchedExistingPerson && (
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                    Adds a new owing record under {matchedExistingPerson.customerName} (existing records stay unchanged).
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="recordedAt" className="block text-xs font-semibold text-slate-700">
+                  Date Recorded
+                </label>
+                <input
+                  id="recordedAt"
+                  type="date"
+                  value={recordedAt}
+                  onChange={(e) => setRecordedAt(e.target.value)}
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800">
+                  Items ({summary.filledCount})
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleAddRows(1)}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Row
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddRows(3)}
+                    className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                  >
+                    +3 Rows
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-slate-500 md:hidden">
+                <span>Excel sheet · swipe sideways for more columns</span>
+                <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                  Total: {formatMoney(summary.total, sym)}
+                </span>
+              </div>
+
+              {/* Unified Excel Grid (Mobile + Desktop) */}
+              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-slate-300 bg-white">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-100/90 text-[10px] font-bold text-slate-500">
+                      <th className="sticky left-0 z-10 w-[38px] min-w-[38px] border-r border-slate-300 bg-slate-200/80 px-2 py-1 text-center" />
+                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">A</th>
+                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">B</th>
+                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">C</th>
+                      <th className="border-r border-slate-200 px-2.5 py-1 text-center">D</th>
+                      <th className="px-1 py-1" />
+                    </tr>
+                    <tr className="border-b border-slate-300 bg-slate-100 text-[11px] font-bold text-slate-700">
+                      <th className="sticky left-0 z-10 w-[38px] min-w-[38px] border-r border-slate-300 bg-slate-200/80 px-2 py-2.5 text-center">
+                        #
+                      </th>
+                      <th className="w-[104px] min-w-[96px] border-r border-slate-200 px-2.5 py-2.5 whitespace-nowrap">
+                        Quantity
+                      </th>
+                      <th className="min-w-[160px] border-r border-slate-200 px-2.5 py-2.5 whitespace-nowrap">
+                        Item *
+                      </th>
+                      <th className="w-[108px] min-w-[104px] border-r border-slate-200 px-2.5 py-2.5 text-right whitespace-nowrap">
+                        Unit Price ({sym})
+                      </th>
+                      <th className="w-[114px] min-w-[108px] border-r border-slate-200 px-2.5 py-2.5 text-right whitespace-nowrap">
+                        Price ({sym}) *
+                      </th>
+                      <th className="w-[42px] min-w-[42px] px-1 py-2.5 text-center">
+                        <span className="sr-only">Remove</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {rows.map((row, idx) => (
+                      <tr key={row.id} className="align-middle hover:bg-slate-50/40">
+                        <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-100 px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-slate-600">
+                          {idx + 1}
+                        </td>
+                        <td className="border-r border-slate-200 p-0">
+                          <input
+                            type="text"
+                            maxLength={24}
+                            value={row.quantity}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handleQuantityChange(row.id, e.target.value)}
+                            placeholder="e.g. 2pcs"
+                            aria-label={`Row ${idx + 1} quantity`}
+                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0">
+                          <input
+                            type="text"
+                            maxLength={70}
+                            value={row.item}
+                            onFocus={handleCellFocus}
+                            onChange={(e) =>
+                              updateRow(row.id, (r) => ({...r, item: e.target.value}))
+                            }
+                            placeholder="Item name"
+                            aria-label={`Row ${idx + 1} item`}
+                            className="h-11 w-full bg-transparent px-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={row.unitPriceStr}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handleUnitPriceChange(row.id, e.target.value)}
+                            placeholder="0"
+                            aria-label={`Row ${idx + 1} unit price`}
+                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="border-r border-slate-200 p-0">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={row.priceStr}
+                            onFocus={handleCellFocus}
+                            onChange={(e) => handlePriceChange(row.id, e.target.value)}
+                            placeholder="0"
+                            aria-label={`Row ${idx + 1} total price`}
+                            className="h-11 w-full bg-transparent px-2.5 text-right font-mono text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 focus:bg-emerald-50/40 focus:outline-none md:h-10 md:text-xs"
+                          />
+                        </td>
+                        <td className="p-0.5 text-center">
+                          <button
+                            type="button"
+                            disabled={rows.length <= 1}
+                            onClick={() => handleRemoveRow(row.id)}
+                            aria-label={`Remove row ${idx + 1}`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30 md:h-9 md:w-9"
+                          >
+                            <Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-slate-300 bg-slate-100">
+                      <td className="sticky left-0 z-10 border-r border-slate-300 bg-slate-200/80 px-2 py-2.5 text-center font-mono text-[10px] font-bold text-slate-600">
+                        Σ
+                      </td>
+                      <td
+                        colSpan={3}
+                        className="border-r border-slate-200 px-3 py-2.5 text-right text-xs font-bold text-slate-700"
+                      >
+                        Grand Total
+                      </td>
+                      <td className="border-r border-slate-200 px-2.5 py-2.5 text-right font-mono text-sm font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                        {formatMoney(summary.total, sym)}
+                      </td>
+                      <td className="px-2 py-2.5 text-center text-[11px] text-slate-500 whitespace-nowrap">
+                        {summary.filledCount}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile Save Button inside scroll area so keyboard never crushes the Excel grid */}
+            <div className="pt-2 pb-6 sm:hidden">
+              <button
+                type="submit"
+                className="min-h-[48px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98]"
+              >
+                {matchedExistingPerson
+                  ? `Add Another Record (${formatMoney(summary.total, sym)}) to ${matchedExistingPerson.customerName}`
+                  : `Save Owing Sheet (${formatMoney(summary.total, sym)})`}
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden shrink-0 border-t border-slate-100 bg-white px-5 py-3 sm:block pb-safe">
+            <button
+              type="submit"
+              className="min-h-[48px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98]"
+            >
+              {matchedExistingPerson
+                ? `Add Another Record (${formatMoney(summary.total, sym)}) to ${matchedExistingPerson.customerName}`
+                : `Save Owing Sheet (${formatMoney(summary.total, sym)})`}
+            </button>
+          </div>
+      </form>
+    </div>
+  );
+};
