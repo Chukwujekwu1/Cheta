@@ -165,14 +165,13 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
     allItemSuggestions,
   ]);
 
-  const activeAnchorEl = useMemo(() => {
-    if (!activeField) return null;
-    if (activeField === 'customer') return customerInputRef.current;
-    if (activeField.startsWith('item:')) {
-      return itemInputRefs.current[activeField.slice(5)] ?? null;
-    }
-    return null;
-  }, [activeField]);
+  const activeAnchorEl = !activeField
+    ? null
+    : activeField === 'customer'
+      ? customerInputRef.current
+      : activeField.startsWith('item:')
+        ? (itemInputRefs.current[activeField.slice(5)] ?? null)
+        : null;
 
   const summary = useMemo(() => {
     let total = 0;
@@ -203,12 +202,17 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
     }
   };
 
-  const scheduleBlurClose = () => {
+  const scheduleBlurClose = (e: React.FocusEvent<HTMLInputElement>) => {
+    const nextTarget = e.relatedTarget;
+    const listbox = document.getElementById('debtor-sheet-suggestions');
+    if (nextTarget instanceof Node && listbox?.contains(nextTarget)) {
+      return;
+    }
     cancelBlurClose();
     blurTimerRef.current = window.setTimeout(() => {
       setActiveField(null);
       setHighlightedIndex(-1);
-    }, 140);
+    }, 220);
   };
 
   const updateRow = (
@@ -719,6 +723,7 @@ export const DebtorSheet: React.FC<DebtorSheetProps> = ({
         options={activeSuggestions}
         highlightedIndex={highlightedIndex}
         listboxId="debtor-sheet-suggestions"
+        onInteractStart={cancelBlurClose}
         onHighlight={setHighlightedIndex}
         onSelect={handleSelectSuggestion}
       />

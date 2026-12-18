@@ -32,9 +32,10 @@ export function buildCustomerSuggestions(
   debtors: DebtorRecord[],
 ): TextSuggestion[] {
   return debtors
-    .filter((d) => d.customerName.trim().length > 0)
+    .filter((d) => typeof d?.customerName === 'string' && d.customerName.trim().length > 0)
     .map((d) => {
-      const recordCount = d.owingEntries.length;
+      const entries = Array.isArray(d.owingEntries) ? d.owingEntries : [];
+      const recordCount = entries.length;
       return {
         key: d.id,
         label: d.customerName.trim(),
@@ -51,9 +52,10 @@ export function buildSupplierSuggestions(
   const byKey = new Map<string, TextSuggestion>();
 
   for (const p of purchases) {
-    const raw = p.supplierOrMarket.trim();
+    const raw = typeof p?.supplierOrMarket === 'string' ? p.supplierOrMarket.trim() : '';
     if (!raw) continue;
     const key = normalizeGoodsKey(raw);
+    if (!key) continue;
     const ms = toMs(p.updatedAt || p.createdAt, p.purchasedAt);
     const existing = byKey.get(key);
     if (!existing) {
@@ -93,7 +95,7 @@ export function buildItemSuggestions(
     source: 'owing' | 'goods',
     lastUsedMs: number,
   ) => {
-    const clean = rawName.trim();
+    const clean = typeof rawName === 'string' ? rawName.trim() : '';
     if (!clean) return;
     const key = normalizeGoodsKey(clean);
     if (!key) return;
@@ -129,17 +131,19 @@ export function buildItemSuggestions(
   };
 
   for (const d of debtors) {
-    for (const entry of d.owingEntries) {
+    const entries = Array.isArray(d?.owingEntries) ? d.owingEntries : [];
+    for (const entry of entries) {
       const ms = toMs(entry.createdAt || d.updatedAt, entry.recordedAt);
-      for (const row of entry.rows) {
-        upsert(row.item, 'owing', ms);
+      const rows = Array.isArray(entry.rows) ? entry.rows : [];
+      for (const row of rows) {
+        upsert(row?.item ?? '', 'owing', ms);
       }
     }
   }
 
   for (const p of purchases) {
     const ms = toMs(p.updatedAt || p.createdAt, p.purchasedAt);
-    upsert(p.itemName, 'goods', ms);
+    upsert(p?.itemName ?? '', 'goods', ms);
   }
 
   return Array.from(byKey.values()).map(({key, label, lastUsedMs, count}) => ({

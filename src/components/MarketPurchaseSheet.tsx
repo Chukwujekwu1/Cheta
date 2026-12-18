@@ -177,14 +177,13 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
     allItemSuggestions,
   ]);
 
-  const activeAnchorEl = useMemo(() => {
-    if (!activeField) return null;
-    if (activeField === 'supplier') return supplierInputRef.current;
-    if (activeField.startsWith('item:')) {
-      return itemInputRefs.current[activeField.slice(5)] ?? null;
-    }
-    return null;
-  }, [activeField]);
+  const activeAnchorEl = !activeField
+    ? null
+    : activeField === 'supplier'
+      ? supplierInputRef.current
+      : activeField.startsWith('item:')
+        ? (itemInputRefs.current[activeField.slice(5)] ?? null)
+        : null;
 
   const summary = useMemo(() => {
     let total = 0;
@@ -215,12 +214,17 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
     }
   };
 
-  const scheduleBlurClose = () => {
+  const scheduleBlurClose = (e: React.FocusEvent<HTMLInputElement>) => {
+    const nextTarget = e.relatedTarget;
+    const listbox = document.getElementById('purchase-sheet-suggestions');
+    if (nextTarget instanceof Node && listbox?.contains(nextTarget)) {
+      return;
+    }
     cancelBlurClose();
     blurTimerRef.current = window.setTimeout(() => {
       setActiveField(null);
       setHighlightedIndex(-1);
-    }, 140);
+    }, 220);
   };
 
   const updateRow = (rowId: string, updater: (r: MarketGridRow) => MarketGridRow) => {
@@ -787,6 +791,7 @@ export const MarketPurchaseSheet: React.FC<MarketPurchaseSheetProps> = ({
         options={activeSuggestions}
         highlightedIndex={highlightedIndex}
         listboxId="purchase-sheet-suggestions"
+        onInteractStart={cancelBlurClose}
         onHighlight={setHighlightedIndex}
         onSelect={handleSelectSuggestion}
       />

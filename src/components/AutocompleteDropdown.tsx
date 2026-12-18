@@ -1,4 +1,4 @@
-import React, {useEffect, useLayoutEffect, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 
 export interface AutocompleteOption {
@@ -16,14 +16,15 @@ interface AutocompleteDropdownProps {
   listboxId: string;
   onSelect: (option: AutocompleteOption) => void;
   onHighlight: (index: number) => void;
+  onInteractStart?: () => void;
 }
 
 interface DropdownRect {
-  top?: number;
-  bottom?: number;
+  top: number;
   left: number;
   width: number;
   maxHeight: number;
+  placeAbove: boolean;
 }
 
 export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
@@ -34,53 +35,67 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
   listboxId,
   onSelect,
   onHighlight,
+  onInteractStart,
 }) => {
   const [rect, setRect] = useState<DropdownRect | null>(null);
 
-  const updatePosition = () => {
+  const updatePosition = useCallback(() => {
     if (!anchorEl || !isOpen || options.length === 0) {
       setRect(null);
       return;
     }
 
     const r = anchorEl.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) {
+      setRect(null);
+      return;
+    }
+
     const vv = window.visualViewport;
     const viewportWidth = vv?.width ?? window.innerWidth;
     const viewportHeight = vv?.height ?? window.innerHeight;
     const viewportTop = vv?.offsetTop ?? 0;
+    const viewportLeft = vv?.offsetLeft ?? 0;
 
     const width = Math.min(Math.max(r.width, 230), viewportWidth - 16);
-    const left = Math.max(8, Math.min(r.left, viewportWidth - width - 8));
+    const left = Math.max(
+      viewportLeft + 8,
+      Math.min(r.left, viewportLeft + viewportWidth - width - 8),
+    );
 
     const spaceBelow = viewportTop + viewportHeight - r.bottom - 8;
     const spaceAbove = r.top - viewportTop - 8;
 
-    if (spaceBelow < 150 && spaceAbove > spaceBelow) {
+    if (spaceBelow < 140 && spaceAbove > spaceBelow) {
       setRect({
-        bottom: window.innerHeight - r.top + 4,
+        top: r.top - 4,
         left,
         width,
-        maxHeight: Math.min(220, Math.max(110, spaceAbove)),
+        maxHeight: Math.min(220, Math.max(96, spaceAbove)),
+        placeAbove: true,
       });
     } else {
       setRect({
         top: r.bottom + 4,
         left,
         width,
-        maxHeight: Math.min(220, Math.max(110, spaceBelow)),
+        maxHeight: Math.min(220, Math.max(96, spaceBelow)),
+        placeAbove: false,
       });
     }
-  };
+  }, [anchorEl, isOpen, options.length]);
 
   useLayoutEffect(() => {
     updatePosition();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anchorEl, isOpen, options.length]);
+  }, [updatePosition, options]);
 
   useEffect(() => {
     if (!isOpen || !anchorEl || options.length === 0) return;
 
     const handleReposition = () => updatePosition();
+    const rafId = window.requestAnimationFrame(handleReposition);
+    const settleTimer = window.setTimeout(handleReposition, 240);
+
     window.addEventListener('scroll', handleReposition, true);
     window.addEventListener('resize', handleReposition);
     const vv = window.visualViewport;
@@ -88,13 +103,14 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
     vv?.addEventListener('scroll', handleReposition);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
       window.removeEventListener('scroll', handleReposition, true);
       window.removeEventListener('resize', handleReposition);
       vv?.removeEventListener('resize', handleReposition);
       vv?.removeEventListener('scroll', handleReposition);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, anchorEl, options.length]);
+  }, [isOpen, anchorEl, options.length, updatePosition]);
 
   if (!isOpen || options.length === 0 || !rect) return null;
 
@@ -102,13 +118,20 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
     <div
       id={listboxId}
       role="listbox"
+      onPointerDown={() => onInteractStart?.()}
+      onTouchStart={() => onInteractStart?.()}
+      onMouseDown={(e) => {
+        // Keep focus on the input when interacting with scrollbar/background
+        e.preventDefault();
+        onInteractStart?.();
+      }}
       style={{
         position: 'fixed',
         top: rect.top,
-        bottom: rect.bottom,
         left: rect.left,
         width: rect.width,
         maxHeight: rect.maxHeight,
+        transform: rect.placeAbove ? 'translateY(-100%)' : undefined,
       }}
       className="z-[70] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-800"
     >
@@ -120,9 +143,18 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
             type="button"
             role="option"
             aria-selected={active}
+            onPointerDown={(e) => {
+              onInteractStart?.();
+              if (e.pointerType !== 'touch') {
+                e.preventDefault();
+              }
+            }}
+            onTouchStart={() => {
+              onInteractStart?.();
+            }}
             onMouseDown={(e) => {
-              // Prevent input blur before selection completes on desktop & mobile
               e.preventDefault();
+              onInteractStart?.();
             }}
             onMouseEnter={() => onHighlight(idx)}
             onClick={() => onSelect(option)}
